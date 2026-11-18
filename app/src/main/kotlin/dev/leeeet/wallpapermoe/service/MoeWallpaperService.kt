@@ -124,8 +124,9 @@ class MoeWallpaperService : WallpaperService() {
         private var to: Scene? = null
         private var startedAt = 0L
         private var duration = 0L
+        private val palettes = HashMap<Scene, WallpaperColors>()
+        private val painting = HashMap<Scene, Job>()
         private var colors: WallpaperColors? = null
-        private var colorScene: Scene? = null
 
         private val screen: Screen
             get() = when {
@@ -163,6 +164,7 @@ class MoeWallpaperService : WallpaperService() {
                     .collect {
                         upcoming = it
                         if (ready) it.forEach(::decode)
+                        it.forEach(::paint)
                     }
             }
         }
@@ -247,7 +249,7 @@ class MoeWallpaperService : WallpaperService() {
             val input = input ?: return
             if (!ready) return
             for (blob in setOfNotNull(input.home, input.lock)) decode(blob)
-            updateColors(input)
+            updateColors()
             val target = when (screen) {
                 Screen.HOME -> Scene(input.home, input.homeAppearance)
                 Screen.LOCK -> Scene(input.lock, input.lockAppearance)
@@ -283,30 +285,43 @@ class MoeWallpaperService : WallpaperService() {
                 }
                 frames[blob] = frame
                 decoding -= blob
+                paint(blob)
                 refresh(animate = true)
             }
         }
 
-        private fun updateColors(input: Input) {
-            val scene = if (wallpaperFlags and WallpaperManager.FLAG_SYSTEM == 0) {
-                Scene(input.lock, input.lockAppearance)
-            } else {
-                Scene(input.home, input.homeAppearance)
+        private fun updateColors() {
+            val input = input ?: return
+            val key = Scene(colorBlob(input), colorAppearance(input))
+            val palette = palettes[key] ?: return paint(key)
+            if (palette == colors) return
+            val changed = colors != null
+            colors = palette
+            notifyColorsChanged()
+            if (changed && !isPreview) graph.colorUpdate.value = ColorUpdate(palette, System.currentTimeMillis())
+        }
+
+        private fun paint(blob: String) {
+            val source = latest ?: input ?: return
+            paint(Scene(blob, colorAppearance(source)))
+        }
+
+        private fun paint(key: Scene) {
+            val frame = frames[key.blob] ?: return
+            if (key in palettes || painting[key]?.isActive == true) return
+            painting[key] = scope.launch {
+                palettes[key] = frame.colors(key.appearance)
+                painting -= key
+                updateColors()
             }
-            val key = scene.copy(appearance = scene.appearance.copy(blur = 0f))
-            val frame = frames[scene.blob] ?: return
-            if (key == colorScene || !displayDark()) return
-            colorScene = key
-            scope.launch {
-                val computed = frame.colors(key.appearance)
-                if (colorScene != key) return@launch
-                if (!displayDark()) {
-                    colorScene = null
-                    return@launch
-                }
-                colors = computed
-                notifyColorsChanged()
-            }
+        }
+
+        private fun colorBlob(input: Input): String? =
+            if (wallpaperFlags and WallpaperManager.FLAG_SYSTEM == 0) input.lock else input.home
+
+        private fun colorAppearance(input: Input): Appearance {
+            val appearance = if (wallpaperFlags and WallpaperManager.FLAG_SYSTEM == 0) input.lockAppearance else input.homeAppearance
+            return appearance.copy(blur = 0f)
         }
 
         private fun draw() {
@@ -364,6 +379,7 @@ class MoeWallpaperService : WallpaperService() {
             if (unused.isEmpty()) return
             back.discardDisplayList()
             unused.forEach { frames.remove(it)?.let(::recycle) }
+            palettes.keys.retainAll { it.blob in frames }
         }
 
         private fun recycle(frame: Frame) {

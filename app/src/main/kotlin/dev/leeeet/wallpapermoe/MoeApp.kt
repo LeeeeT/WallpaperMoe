@@ -13,12 +13,14 @@ import dev.leeeet.wallpapermoe.source.Pandora
 import dev.leeeet.wallpapermoe.source.Sampler
 import dev.leeeet.wallpapermoe.source.Wallhaven
 import dev.leeeet.wallpapermoe.service.Changer
+import dev.leeeet.wallpapermoe.service.ColorUpdate
 import java.io.File
 import dev.leeeet.wallpapermoe.model.initialData
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MoeApp : Application() {
     val graph by lazy { Graph(this) }
@@ -39,6 +41,7 @@ class Graph(context: Context) {
     val pandora: Pandora
     val changer: Changer
     val backups = Backups(context, store, blobs)
+    val colorUpdate = MutableStateFlow<ColorUpdate?>(null)
 
     init {
         val http = Http()
