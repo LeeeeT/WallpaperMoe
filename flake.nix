@@ -16,12 +16,16 @@
         };
       };
 
-      platformVersion = "37.0";
+      compilePlatformVersion = "37.2";
+      emulatorPlatformVersion = "37.0";
       buildToolsVersion = "37.0.0";
 
       androidSdk =
         (pkgs.androidenv.composeAndroidPackages {
-          platformVersions = [ platformVersion ];
+          platformVersions = [
+            compilePlatformVersion
+            emulatorPlatformVersion
+          ];
           buildToolsVersions = [ buildToolsVersion ];
           includeEmulator = true;
           includeSystemImages = true;
@@ -48,7 +52,7 @@
         hw.cpu.ncore=4
         hw.ramSize=4096
         disk.dataPartition.size=8G
-        image.sysdir.1=system-images/android-${platformVersion}/default/x86_64/
+        image.sysdir.1=system-images/android-${emulatorPlatformVersion}/default/x86_64/
         tag.id=default
         tag.display=Default Android System Image
         PlayStore.enabled=false
@@ -69,7 +73,7 @@
           avd_dir="$avd_home/${avdName}.avd"
           mkdir -p "$avd_dir"
           install -m 644 ${avdConfig} "$avd_dir/config.ini"
-          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-${platformVersion}\n' "$avd_dir" \
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-${emulatorPlatformVersion}\n' "$avd_dir" \
             > "$avd_home/${avdName}.ini"
 
           export ANDROID_HOME=${androidSdkRoot}

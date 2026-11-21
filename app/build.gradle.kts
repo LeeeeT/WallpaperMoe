@@ -20,7 +20,9 @@ require(signingReady || signing.values.all { it == null }) {
 android {
     namespace = "dev.leeeet.wallpapermoe"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
     buildToolsVersion = "37.0.0"
 
@@ -87,6 +89,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive.navigation3)
+    implementation(libs.androidx.compose.material3.navigation.suite)
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore)

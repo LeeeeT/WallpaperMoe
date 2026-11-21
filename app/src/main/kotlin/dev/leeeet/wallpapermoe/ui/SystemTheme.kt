@@ -9,8 +9,8 @@ import android.provider.Settings
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
+import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.hct.Hct
-import com.materialkolor.scheme.DynamicScheme
 import com.materialkolor.scheme.SchemeContent
 import com.materialkolor.scheme.SchemeExpressive
 import com.materialkolor.scheme.SchemeFidelity
@@ -20,7 +20,6 @@ import com.materialkolor.scheme.SchemeNeutral
 import com.materialkolor.scheme.SchemeRainbow
 import com.materialkolor.scheme.SchemeTonalSpot
 import com.materialkolor.scheme.SchemeVibrant
-import com.materialkolor.scheme.Variant
 import dev.leeeet.wallpapermoe.service.ColorUpdate
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +27,14 @@ import kotlinx.coroutines.flow.callbackFlow
 import org.json.JSONException
 import org.json.JSONObject
 
-class SystemTheme(val followsWallpaper: Boolean, val variant: Variant?, val appliedAt: Long)
+private typealias SchemeStyle = (seed: Hct, dark: Boolean, contrast: Double, spec: SpecVersion) -> DynamicScheme
+
+class SystemTheme(val followsWallpaper: Boolean, private val style: SchemeStyle?, val appliedAt: Long) {
+    fun scheme(seed: Hct, dark: Boolean, contrast: Double): DynamicScheme? {
+        val spec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) SpecVersion.SPEC_2025 else SpecVersion.SPEC_2021
+        return style?.invoke(seed, dark, contrast, spec)
+    }
+}
 
 fun systemThemes(context: Context): Flow<SystemTheme> = callbackFlow {
     val resolver = context.contentResolver
@@ -51,36 +57,20 @@ private fun readSystemTheme(resolver: ContentResolver): SystemTheme {
     val source = settings.optString(COLOR_SOURCE, HOME_WALLPAPER)
     return SystemTheme(
         followsWallpaper = source == HOME_WALLPAPER || source == LOCK_WALLPAPER,
-        variant = VARIANTS[settings.optString(THEME_STYLE, "TONAL_SPOT")],
+        style = STYLES[settings.optString(THEME_STYLE, "TONAL_SPOT")],
         appliedAt = settings.optLong(APPLIED_AT),
     )
 }
 
 fun ColorUpdate.pendingScheme(theme: SystemTheme, dark: Boolean, contrast: Double): ColorScheme? {
     if (!theme.followsWallpaper || sentAt <= theme.appliedAt) return null
-    val variant = theme.variant ?: return null
-    return dynamicScheme(Hct.fromInt(themeSeed(colors)), variant, dark, contrast).toColorScheme()
+    return theme.scheme(Hct.fromInt(themeSeed(colors)), dark, contrast)?.toColorScheme()
 }
 
 private fun themeSeed(colors: WallpaperColors): Int =
     listOfNotNull(colors.primaryColor, colors.secondaryColor, colors.tertiaryColor)
         .map { it.toArgb() }
         .firstOrNull { Hct.fromInt(it).chroma >= MIN_CHROMA } ?: GOOGLE_BLUE
-
-private fun dynamicScheme(seed: Hct, variant: Variant, dark: Boolean, contrast: Double): DynamicScheme {
-    val spec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) SpecVersion.SPEC_2025 else SpecVersion.SPEC_2021
-    return when (variant) {
-        Variant.MONOCHROME -> SchemeMonochrome(seed, dark, contrast, spec)
-        Variant.NEUTRAL -> SchemeNeutral(seed, dark, contrast, spec)
-        Variant.TONAL_SPOT -> SchemeTonalSpot(seed, dark, contrast, spec)
-        Variant.VIBRANT -> SchemeVibrant(seed, dark, contrast, spec)
-        Variant.EXPRESSIVE -> SchemeExpressive(seed, dark, contrast, spec)
-        Variant.FIDELITY -> SchemeFidelity(seed, dark, contrast, spec)
-        Variant.CONTENT -> SchemeContent(seed, dark, contrast, spec)
-        Variant.RAINBOW -> SchemeRainbow(seed, dark, contrast, spec)
-        Variant.FRUIT_SALAD -> SchemeFruitSalad(seed, dark, contrast, spec)
-    }
-}
 
 private fun DynamicScheme.toColorScheme() = ColorScheme(
     primary = Color(primary),
@@ -142,14 +132,14 @@ private const val LOCK_WALLPAPER = "lock_wallpaper"
 private const val MIN_CHROMA = 5.0
 private const val GOOGLE_BLUE = 0xFF1B6EF3.toInt()
 
-private val VARIANTS = mapOf(
-    "TONAL_SPOT" to Variant.TONAL_SPOT,
-    "VIBRANT" to Variant.VIBRANT,
-    "EXPRESSIVE" to Variant.EXPRESSIVE,
-    "SPRITZ" to Variant.NEUTRAL,
-    "RAINBOW" to Variant.RAINBOW,
-    "FRUIT_SALAD" to Variant.FRUIT_SALAD,
-    "CONTENT" to Variant.CONTENT,
-    "MONOCHROMATIC" to Variant.MONOCHROME,
-    "FIDELITY" to Variant.FIDELITY,
+private val STYLES: Map<String, SchemeStyle> = mapOf(
+    "TONAL_SPOT" to { seed, dark, contrast, spec -> SchemeTonalSpot(seed, dark, contrast, spec) },
+    "VIBRANT" to { seed, dark, contrast, spec -> SchemeVibrant(seed, dark, contrast, spec) },
+    "EXPRESSIVE" to { seed, dark, contrast, spec -> SchemeExpressive(seed, dark, contrast, spec) },
+    "SPRITZ" to { seed, dark, contrast, spec -> SchemeNeutral(seed, dark, contrast, spec) },
+    "RAINBOW" to { seed, dark, contrast, spec -> SchemeRainbow(seed, dark, contrast, spec) },
+    "FRUIT_SALAD" to { seed, dark, contrast, spec -> SchemeFruitSalad(seed, dark, contrast, spec) },
+    "CONTENT" to { seed, dark, contrast, spec -> SchemeContent(seed, dark, contrast, spec) },
+    "MONOCHROMATIC" to { seed, dark, contrast, spec -> SchemeMonochrome(seed, dark, contrast, spec) },
+    "FIDELITY" to { seed, dark, contrast, spec -> SchemeFidelity(seed, dark, contrast, spec) },
 )
