@@ -16,6 +16,7 @@ import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.model.closure
 import dev.leeeet.wallpapermoe.model.withState
 import dev.leeeet.wallpapermoe.net.Http
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -29,6 +30,7 @@ sealed interface Failure {
     data object FavoritesEmpty : Failure
     data object NothingSaved : Failure
     data object Metered : Failure
+    data object Storage : Failure
     data object Unexpected : Failure
 }
 
@@ -244,6 +246,8 @@ class Sampler(
         throw e
     } catch (e: SampleException) {
         throw e
+    } catch (e: IOException) {
+        throw SampleException(Failure.Storage, e)
     } catch (e: Exception) {
         throw SampleException(Failure.Unexpected, e)
     }

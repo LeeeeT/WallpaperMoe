@@ -193,6 +193,8 @@
 
     <string name="message_wallpaper_set">壁紙を設定しました</string>
 
+    <string name="message_save_failed">変更を保存できません。端末の空き容量を確認してください。</string>
+
     <string name="message_export_done">バックアップを保存しました</string>
 
     <string name="message_export_failed">バックアップを保存できませんでした</string>
@@ -254,6 +256,8 @@
     <string name="failure_nothing_saved">保存済みの壁紙がありません。</string>
 
     <string name="failure_metered">次の自動変更には従量制でないネットワークが必要です。</string>
+
+    <string name="failure_storage">アプリのデータを保存できません。端末の空き容量を確認してください。</string>
 
     <string name="settings_network">ネットワーク</string>
 

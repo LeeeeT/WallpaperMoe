@@ -138,6 +138,15 @@ class ModelTest {
     }
 
     @Test
+    fun `an undone removal puts the favorite back at its index once`() {
+        val data = AppData().withFavorite(image("a"), true).withFavorite(image("b"), true).withFavorite(image("c"), true)
+        val restored = data.withFavorite(image("b"), false).withFavoriteAt(image("b"), 1)
+        assertEquals(listOf("c", "b", "a"), restored.favorites.map { it.id })
+        assertEquals(restored, restored.withFavoriteAt(image("b"), 0))
+        assertEquals(listOf("c", "a", "b"), data.withFavorite(image("b"), false).withFavoriteAt(image("b"), 9).favorites.map { it.id })
+    }
+
+    @Test
     fun `a feed is due after its interval`() {
         val hourly = data.copy(home = Feed("c", Frequency.HOURLY))
         assertTrue(hourly.due(Screen.HOME, 0))

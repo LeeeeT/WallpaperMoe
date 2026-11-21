@@ -69,6 +69,10 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
         LaunchedEffect(Unit) { back() }
         return
     }
+    DisposableEffect(images) {
+        val pins = model.holdImages(images)
+        onDispose { model.releaseImages(pins) }
+    }
     val pager = rememberPagerState(initialPage = images.indexOfFirst { it.id == route.imageId }.coerceAtLeast(0)) { images.size }
     var chrome by rememberSaveable { mutableStateOf(true) }
     val image = images[pager.currentPage]

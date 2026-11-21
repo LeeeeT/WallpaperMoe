@@ -14,6 +14,7 @@ import dev.leeeet.wallpapermoe.model.showing
 import dev.leeeet.wallpapermoe.source.Failure
 import dev.leeeet.wallpapermoe.source.SampleException
 import dev.leeeet.wallpapermoe.source.Sampler
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,9 +38,6 @@ class Changer(
 ) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
-    private val wakeLock = power
-        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WallpaperMoe:change")
-        .apply { setReferenceCounted(false) }
     private val running = HashMap<Screen, Job>()
     private val refilling = Mutex()
     private val state = MutableStateFlow<Map<Screen, Status>>(emptyMap())
@@ -47,43 +45,49 @@ class Changer(
     val status: StateFlow<Map<Screen, Status>> = state
 
     fun screenOff() {
-        scope.launch {
-            wakeLock.acquire(WAKE_LIMIT_MS)
+        val wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WallpaperMoe:change")
+        wakeLock.setReferenceCounted(false)
+        wakeLock.acquire(WAKE_LIMIT_MS)
+        work {
             try {
                 val now = System.currentTimeMillis()
                 val data = store.current()
                 data.feeds.filter { data.due(it, now) }.map { change(it, manual = false) }.joinAll()
                 refill()
             } finally {
-                if (wakeLock.isHeld) wakeLock.release()
+                wakeLock.release()
             }
         }
     }
 
-    fun start() {
-        scope.launch {
-            val data = store.current()
-            data.feeds.filter { data.shown[it] == null && data.feed(it)?.sourceId != null }.map { change(it, manual = true) }.joinAll()
-            refill()
-        }
+    fun start() = work {
+        val data = store.current()
+        data.feeds.filter { data.shown[it] == null && data.feed(it)?.sourceId != null }.map { change(it, manual = true) }.joinAll()
+        refill()
     }
 
-    fun changeAll() {
-        scope.launch {
-            store.current().feeds.map { change(it, manual = true) }.joinAll()
-            refill()
-        }
+    fun changeAll() = work {
+        store.current().feeds.map { change(it, manual = true) }.joinAll()
+        refill()
     }
 
-    fun changeNow(screen: Screen) {
-        scope.launch {
-            change(screen, manual = true).join()
-            refill()
-        }
+    fun changeNow(screen: Screen) = work {
+        change(screen, manual = true).join()
+        refill()
     }
 
-    fun show(screen: Screen, image: Image) {
-        scope.launch { store.update { it.showing(screen, image, System.currentTimeMillis()) } }
+    suspend fun show(screen: Screen, image: Image) {
+        store.update { it.showing(screen, image, System.currentTimeMillis()) }
+    }
+
+    private fun work(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (e: IOException) {
+                Log.w(TAG, "The app data cannot be read or written", e)
+            }
+        }
     }
 
     private fun change(screen: Screen, manual: Boolean): Job = synchronized(running) {
@@ -104,6 +108,9 @@ class Changer(
             } catch (e: SampleException) {
                 Log.w(TAG, "The wallpaper change failed for $screen", e)
                 Status.Failed(e.failure)
+            } catch (e: IOException) {
+                Log.w(TAG, "The wallpaper change cannot be stored for $screen", e)
+                Status.Failed(Failure.Storage)
             }
             state.update { it + (screen to result) }
         }.also { running[screen] = it }

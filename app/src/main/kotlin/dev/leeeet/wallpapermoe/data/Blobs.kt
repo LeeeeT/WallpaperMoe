@@ -18,6 +18,7 @@ class Blobs(private val root: File) {
 
     private val temp = File(root, "tmp")
     private val pinned = HashMap<String, Int>()
+    private val writing = HashSet<File>()
 
     init {
         temp.mkdirs()
@@ -38,7 +39,7 @@ class Blobs(private val root: File) {
     }
 
     suspend fun install(pins: Pins, input: InputStream): Blob = withContext(Dispatchers.IO) {
-        val file = File.createTempFile("blob", null, temp)
+        val file = synchronized(pinned) { File.createTempFile("blob", null, temp).also(writing::add) }
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             var bytes = 0L
@@ -65,7 +66,10 @@ class Blobs(private val root: File) {
             }
             Blob(hash, bytes, mime, bounds.outWidth, bounds.outHeight)
         } finally {
-            file.delete()
+            synchronized(pinned) {
+                writing -= file
+                file.delete()
+            }
         }
     }
 
@@ -84,7 +88,7 @@ class Blobs(private val root: File) {
     }
 
     fun sweep(referenced: Set<String>) = synchronized(pinned) {
-        temp.listFiles()?.forEach(File::delete)
+        temp.listFiles()?.filter { it !in writing }?.forEach(File::delete)
         root.listFiles()?.filter { it.isFile && it.name !in referenced && it.name !in pinned }?.forEach(File::delete)
     }
 

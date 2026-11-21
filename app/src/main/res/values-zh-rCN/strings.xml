@@ -193,6 +193,8 @@
 
     <string name="message_wallpaper_set">壁纸已设置</string>
 
+    <string name="message_save_failed">无法保存更改。请确认设备有可用的存储空间。</string>
+
     <string name="message_export_done">备份已保存</string>
 
     <string name="message_export_failed">无法保存备份</string>
@@ -254,6 +256,8 @@
     <string name="failure_nothing_saved">没有已保存的壁纸。</string>
 
     <string name="failure_metered">下次自动更换需要不按流量计费的网络。</string>
+
+    <string name="failure_storage">无法保存应用数据。请确认设备有可用的存储空间。</string>
 
     <string name="settings_network">网络</string>
 

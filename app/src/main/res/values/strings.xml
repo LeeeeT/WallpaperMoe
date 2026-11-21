@@ -199,6 +199,8 @@
 
     <string name="message_wallpaper_set">The wallpaper is set</string>
 
+    <string name="message_save_failed">The change cannot be saved. Make sure that the device has free storage.</string>
+
     <string name="message_export_done">The backup is saved</string>
 
     <string name="message_export_failed">The backup could not be saved</string>
@@ -268,6 +270,8 @@
     <string name="failure_nothing_saved">There are no saved wallpapers.</string>
 
     <string name="failure_metered">The next automatic change needs an unmetered network.</string>
+
+    <string name="failure_storage">The app data cannot be saved. Make sure that the device has free storage.</string>
 
     <string name="settings_network">Network</string>
 

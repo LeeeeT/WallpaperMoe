@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.leeeet.wallpapermoe.MoeApp
 import dev.leeeet.wallpapermoe.R
+import dev.leeeet.wallpapermoe.data.Blobs
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Appearance
 import dev.leeeet.wallpapermoe.model.Frequency
@@ -21,6 +22,7 @@ import dev.leeeet.wallpapermoe.model.placing
 import dev.leeeet.wallpapermoe.model.withActiveFeed
 import dev.leeeet.wallpapermoe.model.withAppearance
 import dev.leeeet.wallpapermoe.model.withFavorite
+import dev.leeeet.wallpapermoe.model.withFavoriteAt
 import dev.leeeet.wallpapermoe.model.withFavoriteOrder
 import dev.leeeet.wallpapermoe.model.withFeed
 import dev.leeeet.wallpapermoe.model.withSource
@@ -33,6 +35,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -76,22 +79,25 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun file(image: Image): File = graph.blobs.file(image.blob)
 
+    fun holdImages(images: List<Image>): Blobs.Pins =
+        graph.blobs.pins().also { pins -> images.forEach { graph.blobs.hold(pins, it.blob) } }
+
+    fun releaseImages(pins: Blobs.Pins) {
+        graph.scope.launch { release(pins) }
+    }
+
     fun changeNow(screen: Screen) = graph.changer.changeNow(screen)
 
-    fun chooseSource(screen: Screen, sourceId: String) {
-        viewModelScope.launch {
-            graph.store.update { it.withActiveFeed(screen) { feed -> feed.copy(sourceId = sourceId) } }
-            graph.changer.start()
-        }
+    fun chooseSource(screen: Screen, sourceId: String) = write {
+        graph.store.update { it.withActiveFeed(screen) { feed -> feed.copy(sourceId = sourceId) } }
+        graph.changer.start()
     }
 
     fun saveSource(source: Source) = edit { it.withSource(source) }
 
-    fun place(sourceId: String, placement: Placement) {
-        viewModelScope.launch {
-            graph.store.update { it.placing(sourceId, placement) }
-            graph.changer.start()
-        }
+    fun place(sourceId: String, placement: Placement) = write {
+        graph.store.update { it.placing(sourceId, placement) }
+        graph.changer.start()
     }
 
     fun deleteSource(id: String) = edit { it.withoutSource(id) }
@@ -114,19 +120,30 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
         if (data.isFavorite(image)) removeFavorite(image) else edit { it.withFavorite(image, true) }
     }
 
-    fun removeFavorite(image: Image) {
-        val order = data.value?.favorites?.map(Image::id) ?: return
+    fun removeFavorite(image: Image) = write {
         val pins = graph.blobs.pins()
-        viewModelScope.launch {
-            graph.store.update(pins) { it.withFavorite(image, false) }
-            messages.send(
-                Message(R.string.favorite_removed) { undone ->
-                    viewModelScope.launch {
-                        if (undone) graph.store.update(pins) { it.withFavorite(image, true).withFavoriteOrder(order) }
-                        withContext(Dispatchers.IO) { graph.blobs.release(pins, graph.store.current().blobs()) }
-                    }
-                },
-            )
+        var offered = false
+        try {
+            graph.blobs.hold(pins, image.blob)
+            val index = graph.store.transact(pins) { data ->
+                data.withFavorite(image, false) to data.favorites.indexOfFirst { it.id == image.id }
+            }
+            if (index >= 0) {
+                messages.send(Message(R.string.favorite_removed) { undone -> graph.scope.launch { undo(undone, image, index, pins) } })
+                offered = true
+            }
+        } finally {
+            if (!offered) release(pins)
+        }
+    }
+
+    private suspend fun undo(undone: Boolean, image: Image, index: Int, pins: Blobs.Pins) {
+        try {
+            if (undone) graph.store.update(pins) { it.withFavoriteAt(image, index) }
+        } catch (e: IOException) {
+            messages.send(Message(R.string.message_save_failed))
+        } finally {
+            release(pins)
         }
     }
 
@@ -134,9 +151,9 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearHistory() = edit { it.copy(history = emptyList()) }
 
-    fun show(screen: Screen, image: Image) {
+    fun show(screen: Screen, image: Image) = write {
         graph.changer.show(screen, image)
-        messages.trySend(Message(R.string.message_wallpaper_set))
+        messages.send(Message(R.string.message_wallpaper_set))
     }
 
     fun notify(@StringRes text: Int) {
@@ -174,8 +191,20 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun categories(): List<String>? = load { graph.nekosBest.categories() }
 
-    private fun edit(transform: (AppData) -> AppData) {
-        viewModelScope.launch { graph.store.update(transform = transform) }
+    private fun edit(transform: (AppData) -> AppData) = write { graph.store.update(transform = transform) }
+
+    private fun write(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: IOException) {
+                messages.send(Message(R.string.message_save_failed))
+            }
+        }
+    }
+
+    private suspend fun release(pins: Blobs.Pins) = withContext(NonCancellable + Dispatchers.IO) {
+        graph.blobs.release(pins, graph.store.current().blobs())
     }
 
     private fun report(@StringRes done: Int, @StringRes failed: Int, block: suspend () -> Unit) {

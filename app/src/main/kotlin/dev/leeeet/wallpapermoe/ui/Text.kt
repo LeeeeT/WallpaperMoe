@@ -131,6 +131,7 @@ fun Failure.message(): String = when (this) {
     Failure.FavoritesEmpty -> stringResource(R.string.failure_favorites_empty)
     Failure.NothingSaved -> stringResource(R.string.failure_nothing_saved)
     Failure.Metered -> stringResource(R.string.failure_metered)
+    Failure.Storage -> stringResource(R.string.failure_storage)
     Failure.Unexpected -> stringResource(R.string.failure_unexpected)
 }
 

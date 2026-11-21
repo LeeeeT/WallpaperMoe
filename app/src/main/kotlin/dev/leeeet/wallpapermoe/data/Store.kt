@@ -1,5 +1,6 @@
 package dev.leeeet.wallpapermoe.data
 
+import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
@@ -7,6 +8,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.blobs
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +39,13 @@ class Store(file: File, initial: AppData, private val blobs: Blobs, scope: Corou
     val data: StateFlow<AppData?> = dataStore.data.stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
-        scope.launch(Dispatchers.IO) { blobs.sweep(current().blobs()) }
+        scope.launch(Dispatchers.IO) {
+            try {
+                dataStore.updateData { data -> data.also { blobs.sweep(it.blobs()) } }
+            } catch (e: IOException) {
+                Log.w("WallpaperMoe", "The unused images cannot be removed", e)
+            }
+        }
     }
 
     suspend fun current(): AppData = dataStore.data.first()

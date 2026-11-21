@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -59,6 +60,7 @@ import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.data.moeJson
 import dev.leeeet.wallpapermoe.model.Kind
 import dev.leeeet.wallpapermoe.model.Screen
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.Serializable
 
@@ -97,13 +99,17 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
         onPauseOrDispose {}
     }
     LaunchedEffect(Unit) {
-        model.messages.receiveAsFlow().collect { message ->
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(
-                message = resources.getString(message.text),
-                actionLabel = message.onResult?.let { resources.getString(R.string.action_undo) },
-            )
-            message.onResult?.invoke(result == SnackbarResult.ActionPerformed)
+        model.messages.receiveAsFlow().collectLatest { message ->
+            var result = SnackbarResult.Dismissed
+            try {
+                result = snackbar.showSnackbar(
+                    message = resources.getString(message.text),
+                    actionLabel = message.onResult?.let { resources.getString(R.string.action_undo) },
+                    duration = if (message.onResult == null) SnackbarDuration.Short else SnackbarDuration.Long,
+                )
+            } finally {
+                message.onResult?.invoke(result == SnackbarResult.ActionPerformed)
+            }
         }
     }
 
