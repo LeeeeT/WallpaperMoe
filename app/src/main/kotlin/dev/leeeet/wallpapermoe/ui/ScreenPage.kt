@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +53,6 @@ fun ScreenPage(screen: Screen, model: MoeViewModel, data: AppData, back: () -> U
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
         topBar = {
@@ -63,7 +61,7 @@ fun ScreenPage(screen: Screen, model: MoeViewModel, data: AppData, back: () -> U
                 navigationIcon = {
                     IconButton(onClick = back) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
                 },
-                colors = pageBarColors(), scrollBehavior = scroll,
+                scrollBehavior = scroll,
             )
         },
     ) { padding ->

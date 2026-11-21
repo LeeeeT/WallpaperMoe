@@ -75,9 +75,8 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_studio)) }, colors = pageBarColors(), scrollBehavior = scroll) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_studio)) }, scrollBehavior = scroll) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
@@ -161,6 +160,7 @@ private fun ReorderableCollectionItemScope.StudioItem(
     val later = stringResource(R.string.action_move_later)
     val usage = data.usage(source.id)
     SegmentedListItem(
+        colors = segmentColors(),
         onClick = onOpen,
         shapes = shapes,
         modifier = Modifier

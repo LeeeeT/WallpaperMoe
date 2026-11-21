@@ -50,7 +50,6 @@ fun FavoritesScreen(model: MoeViewModel, open: (Route) -> Unit, back: () -> Unit
     val tiles = favorites.tiles.collectAsStateWithLifecycle().value ?: return
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
         topBar = {
@@ -63,10 +62,10 @@ fun FavoritesScreen(model: MoeViewModel, open: (Route) -> Unit, back: () -> Unit
                     title = title,
                     subtitle = { Text(stringResource(R.string.favorites_reorder_hint)) },
                     navigationIcon = navigation,
-                    colors = pageBarColors(), scrollBehavior = scroll,
+                    scrollBehavior = scroll,
                 )
             } else {
-                TopAppBar(title = title, navigationIcon = navigation, colors = pageBarColors(), scrollBehavior = scroll)
+                TopAppBar(title = title, navigationIcon = navigation, scrollBehavior = scroll)
             }
         },
     ) { padding ->

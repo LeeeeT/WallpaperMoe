@@ -114,7 +114,6 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     val working = action == PrimaryAction.CHANGE && status == Status.Working
 
     Scaffold(
-        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
@@ -124,7 +123,6 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
                         Icon(painterResource(R.drawable.ic_favorite), stringResource(R.string.favorites_title))
                     }
                 },
-                colors = pageBarColors(),
                 scrollBehavior = scroll,
             )
         },
@@ -283,12 +281,14 @@ private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Uni
     val source = data.source(data.activeFeed(screen).sourceId)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SegmentedListItem(
+            colors = segmentColors(),
             onClick = onChooseSource,
             shapes = segment(0, 2),
             leadingContent = { Icon(painterResource(source?.recipe?.kind?.icon ?: R.drawable.ic_list), null) },
             supportingContent = { Text(source?.name ?: stringResource(R.string.today_no_active_source)) },
         ) { Text(stringResource(R.string.source_slot_title)) }
         SegmentedListItem(
+            colors = segmentColors(),
             onClick = onSettings,
             shapes = segment(1, 2),
             leadingContent = { Icon(painterResource(R.drawable.ic_tune), null) },

@@ -32,6 +32,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +45,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarColors
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -85,14 +83,8 @@ val ContentMaxWidth = 720.dp
 
 fun Modifier.contentWidth(): Modifier = widthIn(max = ContentMaxWidth).fillMaxWidth()
 
-val pageColor: Color
-    @Composable get() = MaterialTheme.colorScheme.surfaceContainer
-
 @Composable
-fun pageBarColors(): TopAppBarColors = TopAppBarDefaults.topAppBarColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-)
+fun segmentColors(): ListItemColors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, detail: String? = null) {
@@ -215,7 +207,7 @@ fun RadioItem(label: String, selected: Boolean, onClick: () -> Unit, shapes: Lis
     if (shapes == null) {
         ListItem(selected = selected, onClick = onClick, leadingContent = radio, supportingContent = supporting) { Text(label) }
     } else {
-        SegmentedListItem(selected = selected, onClick = onClick, shapes = shapes, leadingContent = radio, supportingContent = supporting) {
+        SegmentedListItem(colors = segmentColors(), selected = selected, onClick = onClick, shapes = shapes, leadingContent = radio, supportingContent = supporting) {
             Text(label)
         }
     }
@@ -234,6 +226,7 @@ fun CheckItem(label: String, checked: Boolean, onChange: (Boolean) -> Unit, deta
 @Composable
 fun SwitchItem(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit, shapes: ListItemShapes) {
     SegmentedListItem(
+        colors = segmentColors(),
         shapes = shapes,
         modifier = Modifier.clip(shapes.shape).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
         supportingContent = detail?.let { { Text(it) } },
@@ -262,6 +255,7 @@ fun SliderItem(
     onChangeFinished: () -> Unit = {},
 ) {
     SegmentedListItem(
+        colors = segmentColors(),
         shapes = shapes,
         supportingContent = {
             Slider(

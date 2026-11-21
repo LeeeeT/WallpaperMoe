@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -101,7 +102,7 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     val bar = @Composable { suite(suiteType, navigator.tab, select) }
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
-        SharedTransitionLayout(Modifier.background(pageColor)) {
+        SharedTransitionLayout(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val decorator = remember(suiteType, this) { NavigationSuiteSceneDecorator(suiteType, this, bar) }
             NavDisplay(
                 entries = shown,

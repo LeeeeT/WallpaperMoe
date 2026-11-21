@@ -122,7 +122,6 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
 
     BackHandler(enabled = changed) { discarding = true }
     Scaffold(
-        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
         topBar = {
@@ -157,7 +156,7 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
                         }
                     }
                 },
-                colors = pageBarColors(), scrollBehavior = scroll,
+                scrollBehavior = scroll,
             )
         },
     ) { padding ->
@@ -402,7 +401,7 @@ private fun FolderEditor(recipe: Recipe.Folder, context: EditorContext) {
         if (recipe.label.isEmpty()) {
             EmptyReference(stringResource(R.string.folder_none))
         } else {
-            SegmentedListItem(shapes = segment(0, 1), leadingContent = { SourceGlyph(Kind.FOLDER) }) { Text(recipe.label) }
+            SegmentedListItem(colors = segmentColors(), shapes = segment(0, 1), leadingContent = { SourceGlyph(Kind.FOLDER) }) { Text(recipe.label) }
         }
         problemText(context, Problem.FOLDER_MISSING)?.let { InlineError(it) }
         OutlinedButton(onClick = { launcher.launch(null) }) { Text(stringResource(R.string.action_choose_folder)) }
@@ -412,7 +411,7 @@ private fun FolderEditor(recipe: Recipe.Folder, context: EditorContext) {
 
 @Composable
 private fun EmptyReference(message: String) {
-    SegmentedListItem(shapes = segment(0, 1)) {
+    SegmentedListItem(colors = segmentColors(), shapes = segment(0, 1)) {
         Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -428,6 +427,7 @@ private fun ReferenceItem(
     handle: (@Composable () -> Unit)? = null,
 ) {
     SegmentedListItem(
+        colors = segmentColors(),
         onClick = onOpen,
         shapes = shapes,
         modifier = modifier,

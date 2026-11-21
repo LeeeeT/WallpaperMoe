@@ -56,9 +56,8 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
-        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }, colors = pageBarColors(), scrollBehavior = scroll) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }, scrollBehavior = scroll) },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
@@ -91,7 +90,7 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
                             R.string.storage_total to usage.shown + usage.favorites + usage.ready,
                         )
                         rows.forEachIndexed { index, (label, size) ->
-                            SegmentedListItem(shapes = segment(index, rows.size), trailingContent = { Text(bytes(size)) }) {
+                            SegmentedListItem(colors = segmentColors(), shapes = segment(index, rows.size), trailingContent = { Text(bytes(size)) }) {
                                 Text(stringResource(label))
                             }
                         }
@@ -127,7 +126,7 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
 
 @Composable
 private fun ActionItem(title: String, detail: String, index: Int, onClick: () -> Unit) {
-    SegmentedListItem(onClick = onClick, shapes = segment(index, 2), supportingContent = { Text(detail) }) { Text(title) }
+    SegmentedListItem(colors = segmentColors(), onClick = onClick, shapes = segment(index, 2), supportingContent = { Text(detail) }) { Text(title) }
 }
 
 @Composable
