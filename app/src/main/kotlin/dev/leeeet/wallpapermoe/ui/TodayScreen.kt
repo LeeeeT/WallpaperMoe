@@ -4,44 +4,43 @@ import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,34 +49,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import dev.leeeet.wallpapermoe.service.renderEffect
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.Screen
-import dev.leeeet.wallpapermoe.source.Failure
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Status
+import dev.leeeet.wallpapermoe.service.renderEffect
+import dev.leeeet.wallpapermoe.source.Failure
 import java.io.File
 
 private enum class PrimaryAction { CREATE_SOURCE, CHOOSE_SOURCE, ACTIVATE, CHANGE }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, select: (Tab) -> Unit) {
     val statuses by model.status.collectAsState()
@@ -85,38 +82,45 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var choosingSource by rememberSaveable { mutableStateOf(false) }
     var clearing by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     val target = data.feedOwner(screen)
     val status = statuses[target] ?: Status.Idle
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
         containerColor = pageColor,
-        topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.nav_today)) }, colors = pageBarColors())
-        },
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_today)) }, colors = pageBarColors(), scrollBehavior = scroll) },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
                 modifier = Modifier.contentWidth().align(Alignment.TopCenter),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item { ScreenSwitch(screen) { screen = it } }
                 item {
-                    Hero(
+                    WallpaperCard(
                         model = model,
                         data = data,
                         screen = screen,
                         status = status,
                         active = active,
-                        onChange = { model.changeNow(target) },
+                        onPrimary = { action ->
+                            when (action) {
+                                PrimaryAction.CREATE_SOURCE -> select(Tab.STUDIO)
+                                PrimaryAction.CHOOSE_SOURCE -> choosingSource = true
+                                PrimaryAction.ACTIVATE -> activate(context, model)
+                                PrimaryAction.CHANGE -> model.changeNow(target)
+                            }
+                        },
                         onChooseSource = { choosingSource = true },
-                        onCreateSource = { select(Tab.STUDIO) },
                         onSettings = { open(Route.ScreenSettings(screen)) },
                     )
                 }
                 if (status is Status.Failed) {
-                    item { FailurePanel(status.failure.message(), active) { model.changeNow(target) } }
+                    item { FailureCard(status.failure.message(), active) { model.changeNow(target) } }
                 }
                 item {
                     HistorySection(
@@ -160,170 +164,113 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
 
 @Composable
 private fun ScreenSwitch(screen: Screen, onSelect: (Screen) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    Row(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
         Screen.entries.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == screen,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, Screen.entries.size),
+            val checked = option == screen
+            FilledTonalToggleButton(
+                checked = checked,
+                onCheckedChange = { onSelect(option) },
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    Screen.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                icon = if (checked) {
+                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(ToggleButtonDefaults.IconSize)) }
+                } else {
+                    null
+                },
             ) { Text(stringResource(option.label)) }
         }
     }
 }
 
 @Composable
-private fun Hero(
+private fun WallpaperCard(
     model: MoeViewModel,
     data: AppData,
     screen: Screen,
     status: Status,
     active: Boolean,
-    onChange: () -> Unit,
+    onPrimary: (PrimaryAction) -> Unit,
     onChooseSource: () -> Unit,
-    onCreateSource: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    val context = LocalContext.current
     val source = data.source(data.activeFeed(screen).sourceId)
     val current = data.shown(screen)?.image
     val appearance = data.appearance(screen)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 380.dp)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(
-                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)),
-            ),
-    ) {
+    val action = when {
+        data.sources.isEmpty() -> PrimaryAction.CREATE_SOURCE
+        source == null -> PrimaryAction.CHOOSE_SOURCE
+        !active -> PrimaryAction.ACTIVATE
+        else -> PrimaryAction.CHANGE
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         if (current != null) {
             AsyncImage(
                 model = model.file(current),
                 contentDescription = stringResource(R.string.today_current_description),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .matchParentSize()
+                    .fillMaxWidth()
+                    .height(280.dp)
                     .graphicsLayer { renderEffect = appearance.renderEffect(size.width.toInt())?.asComposeRenderEffect() },
             )
         }
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.52f to Color.Black.copy(alpha = 0.34f),
-                    0.7f to Color.Black.copy(alpha = 0.76f),
-                    1f to Color.Black.copy(alpha = 0.9f),
-                ),
-            ),
-        )
-        StatusPill(status, source != null, active, Modifier.align(Alignment.TopStart).padding(16.dp))
-        ScrimIconButton(
-            icon = R.drawable.ic_tune,
-            contentDescription = stringResource(R.string.screen_settings, stringResource(screen.label)),
-            onClick = onSettings,
-            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
-        )
-        Column(Modifier.align(Alignment.BottomStart).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(screen.label),
-                    style = MaterialTheme.typography.labelLarge.heroShadow(),
-                    color = Color.White.copy(alpha = 0.85f),
-                )
-                Text(
-                    source?.name ?: stringResource(R.string.today_no_active_source),
-                    style = MaterialTheme.typography.headlineMedium.heroShadow(),
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (source != null) {
-                    Text(
-                        stringResource(source.recipe.kind.label),
-                        style = MaterialTheme.typography.bodyMedium.heroShadow(),
-                        color = Color.White.copy(alpha = 0.85f),
-                    )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(screen.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(source?.name ?: stringResource(R.string.today_no_active_source), style = MaterialTheme.typography.headlineSmall)
+                    if (source != null) {
+                        Text(
+                            stringResource(source.recipe.kind.label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(onClick = onSettings) {
+                    Icon(painterResource(R.drawable.ic_tune), stringResource(R.string.screen_settings, stringResource(screen.label)))
                 }
             }
-            val action = when {
-                data.sources.isEmpty() -> PrimaryAction.CREATE_SOURCE
-                source == null -> PrimaryAction.CHOOSE_SOURCE
-                !active -> PrimaryAction.ACTIVATE
-                else -> PrimaryAction.CHANGE
-            }
-            HeroActions(
-                action = action,
-                working = action == PrimaryAction.CHANGE && status == Status.Working,
-                onPrimary = when (action) {
-                    PrimaryAction.CREATE_SOURCE -> onCreateSource
-                    PrimaryAction.CHOOSE_SOURCE -> onChooseSource
-                    PrimaryAction.ACTIVATE -> { -> activate(context, model) }
-                    PrimaryAction.CHANGE -> onChange
-                },
-                onChooseSource = onChooseSource,
-            )
-        }
-    }
-}
-
-private fun TextStyle.heroShadow(): TextStyle = copy(shadow = Shadow(Color.Black.copy(alpha = 0.75f), blurRadius = 10f))
-
-@Composable
-private fun HeroActions(action: PrimaryAction, working: Boolean, onPrimary: () -> Unit, onChooseSource: () -> Unit) {
-    val primary: @Composable (Modifier) -> Unit = { modifier ->
-        Button(onClick = onPrimary, enabled = !working, modifier = modifier.height(50.dp), shape = MaterialTheme.shapes.medium) {
-            if (working) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(painterResource(when (action) {
-                        PrimaryAction.CREATE_SOURCE, PrimaryAction.CHOOSE_SOURCE -> R.drawable.ic_list
-                        PrimaryAction.ACTIVATE -> R.drawable.ic_wallpaper_fill
-                        PrimaryAction.CHANGE -> R.drawable.ic_refresh
-                    }),
-                    contentDescription = null,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(
-                    when (action) {
-                        PrimaryAction.CREATE_SOURCE -> R.string.action_create_first_source
-                        PrimaryAction.CHOOSE_SOURCE -> R.string.action_choose_source
-                        PrimaryAction.ACTIVATE -> R.string.action_activate_wallpaper
-                        PrimaryAction.CHANGE -> R.string.action_change_now
-                    },
-                ),
-                maxLines = 1,
-            )
-        }
-    }
-    val secondary: @Composable (Modifier) -> Unit = { modifier ->
-        OutlinedButton(
-            onClick = onChooseSource,
-            modifier = modifier.height(50.dp),
-            shape = MaterialTheme.shapes.medium,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-        ) { Text(stringResource(R.string.action_choose_source), maxLines = 1) }
-    }
-    val withChooser = action == PrimaryAction.ACTIVATE || action == PrimaryAction.CHANGE
-    val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        when {
-            !withChooser -> primary(Modifier.fillMaxWidth())
-            maxWidth < 360.dp * fontScale -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                primary(Modifier.fillMaxWidth())
-                secondary(Modifier.fillMaxWidth())
-            }
-            else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                primary(Modifier.weight(1f))
-                secondary(Modifier.weight(1f))
+            StatusLine(status, source != null, active)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onPrimary(action) }, enabled = !(action == PrimaryAction.CHANGE && status == Status.Working)) {
+                    Icon(painterResource(action.icon), null, Modifier.size(ButtonDefaults.IconSize))
+                    Text(stringResource(action.label), Modifier.padding(start = ButtonDefaults.IconSpacing))
+                }
+                if (action == PrimaryAction.ACTIVATE || action == PrimaryAction.CHANGE) {
+                    OutlinedButton(onClick = onChooseSource) { Text(stringResource(R.string.action_choose_source)) }
+                }
             }
         }
     }
 }
 
+@get:DrawableRes
+private val PrimaryAction.icon: Int
+    get() = when (this) {
+        PrimaryAction.CREATE_SOURCE -> R.drawable.ic_add
+        PrimaryAction.CHOOSE_SOURCE -> R.drawable.ic_list
+        PrimaryAction.ACTIVATE -> R.drawable.ic_wallpaper
+        PrimaryAction.CHANGE -> R.drawable.ic_refresh
+    }
+
+private val PrimaryAction.label: Int
+    get() = when (this) {
+        PrimaryAction.CREATE_SOURCE -> R.string.action_create_first_source
+        PrimaryAction.CHOOSE_SOURCE -> R.string.action_choose_source
+        PrimaryAction.ACTIVATE -> R.string.action_activate_wallpaper
+        PrimaryAction.CHANGE -> R.string.action_change_now
+    }
+
 @Composable
-private fun StatusPill(status: Status, hasSource: Boolean, active: Boolean, modifier: Modifier) {
+private fun StatusLine(status: Status, hasSource: Boolean, active: Boolean) {
     val label = stringResource(
         when {
             status == Status.Working -> R.string.today_sampling
@@ -334,42 +281,39 @@ private fun StatusPill(status: Status, hasSource: Boolean, active: Boolean, modi
             else -> R.string.today_inactive
         },
     )
-    Surface(modifier = modifier, color = Color.Black.copy(alpha = 0.42f), contentColor = Color.White, shape = CircleShape) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (status == Status.Working) {
-                CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
-            } else {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(Color.White))
-            }
-            Text(label, style = MaterialTheme.typography.labelMedium)
-        }
+    Row(
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (status == Status.Working) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun FailurePanel(message: String, active: Boolean, onRetry: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
+private fun FailureCard(message: String, active: Boolean, onRetry: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 6.dp)) {
-            Text(message, style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
+            Row(
+                Modifier.padding(end = 8.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_error), null)
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+            }
             if (active) {
                 TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.action_try_again)) }
-            } else {
-                Spacer(Modifier.height(10.dp))
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistorySection(
     history: List<Image>,
@@ -380,24 +324,20 @@ private fun HistorySection(
     onPreview: (Image) -> Unit,
     onFavorite: (Image, Boolean) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.history_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            SectionHeader(stringResource(R.string.history_title), Modifier.weight(1f))
             if (history.isNotEmpty()) TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
             OutlinedButton(onClick = onFavorites) {
-                Icon(painterResource(R.drawable.ic_favorite_fill), null, Modifier.size(18.dp))
-                Text(stringResource(R.string.favorites_title), Modifier.padding(start = 6.dp))
+                Icon(painterResource(R.drawable.ic_favorite), null, Modifier.size(ButtonDefaults.IconSize))
+                Text(stringResource(R.string.favorites_title), Modifier.padding(start = ButtonDefaults.IconSpacing))
             }
         }
         if (history.isEmpty()) {
-            Text(
-                stringResource(R.string.history_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val gap = 10.dp
+                val gap = 8.dp
                 val columns = ((maxWidth + gap) / (148.dp + gap)).toInt().coerceAtLeast(2)
                 val width = (maxWidth - gap * (columns - 1) - columns.dp) / columns
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -429,21 +369,23 @@ fun SourceSelectionSheet(data: AppData, screen: Screen, onSelect: (String) -> Un
     MoeSheet(stringResource(title), onDismiss) {
         Text(
             stringResource(R.string.today_source_picker_detail),
-            style = MaterialTheme.typography.bodySmall,
+            Modifier.padding(horizontal = 24.dp),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (data.sources.isEmpty()) {
-            Text(stringResource(R.string.picker_empty), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.picker_empty), Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyLarge)
         } else {
             SheetList {
-                items(data.sources.size, key = { data.sources[it].id }) { index ->
-                    val source = data.sources[index]
-                    SourceItem(
-                        kind = source.recipe.kind,
-                        title = source.name,
-                        detail = stringResource(source.recipe.kind.label),
+                items(data.sources, key = { it.id }) { source ->
+                    val selected = source.id == current
+                    ListItem(
+                        selected = selected,
                         onClick = { onSelect(source.id) },
-                    ) { RadioButton(selected = source.id == current, onClick = null) }
+                        leadingContent = { SourceGlyph(source.recipe.kind) },
+                        supportingContent = { Text(stringResource(source.recipe.kind.label)) },
+                        trailingContent = { RadioButton(selected = selected, onClick = null) },
+                    ) { Text(source.name) }
                 }
             }
         }
