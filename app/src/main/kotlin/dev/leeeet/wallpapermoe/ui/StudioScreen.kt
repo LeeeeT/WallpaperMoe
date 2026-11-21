@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
@@ -181,11 +180,7 @@ private fun ReorderableCollectionItemScope.StudioItem(
         leadingContent = { SourceGlyph(source.recipe.kind) },
         supportingContent = {
             Column {
-                Text(
-                    stringResource(R.string.summary_pair, stringResource(source.recipe.kind.label), source.summary(data)),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(stringResource(R.string.summary_pair, stringResource(source.recipe.kind.label), source.summary(data)))
                 if (usage != null) Text(stringResource(usage), color = MaterialTheme.colorScheme.primary)
             }
         },
@@ -208,7 +203,7 @@ private fun ReorderableCollectionItemScope.StudioItem(
                 SourceMenu(source.name, onPlace, onDelete)
             }
         },
-    ) { Text(source.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) { Text(source.name) }
 }
 
 private fun AppData.usage(sourceId: String): Int? {

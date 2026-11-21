@@ -432,7 +432,7 @@ private fun ReferenceItem(
         shapes = shapes,
         modifier = modifier,
         leadingContent = { SourceGlyph(source.recipe.kind) },
-        supportingContent = { Text(source.summary(data), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(source.summary(data)) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 handle?.invoke()
@@ -441,7 +441,7 @@ private fun ReferenceItem(
                 }
             }
         },
-    ) { Text(source.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) { Text(source.name) }
 }
 
 @Composable
