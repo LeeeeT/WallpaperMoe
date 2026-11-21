@@ -89,8 +89,9 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     val status = statuses[target] ?: Status.Idle
 
     Scaffold(
+        containerColor = pageColor,
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.nav_today)) })
+            TopAppBar(title = { Text(stringResource(R.string.nav_today)) }, colors = pageBarColors())
         },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
@@ -434,10 +435,10 @@ fun SourceSelectionSheet(data: AppData, screen: Screen, onSelect: (String) -> Un
         if (data.sources.isEmpty()) {
             Text(stringResource(R.string.picker_empty), style = MaterialTheme.typography.bodyMedium)
         } else {
-            SheetList(Arrangement.spacedBy(8.dp)) {
+            SheetList {
                 items(data.sources.size, key = { data.sources[it].id }) { index ->
                     val source = data.sources[index]
-                    SourceRow(
+                    SourceItem(
                         kind = source.recipe.kind,
                         title = source.name,
                         detail = stringResource(source.recipe.kind.label),

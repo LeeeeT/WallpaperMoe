@@ -88,6 +88,7 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         NavigationSuiteScaffold(
             navigationSuiteType = visibleSuite,
+            containerColor = pageColor,
             navigationItems = {
                 for (tab in Tab.entries) {
                     val selected = navigator.tab == tab

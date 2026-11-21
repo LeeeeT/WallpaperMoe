@@ -2,7 +2,7 @@ package dev.leeeet.wallpapermoe.ui
 
 import android.app.UiModeManager
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -23,5 +23,5 @@ fun MoeTheme(content: @Composable () -> Unit) {
         theme?.let { update?.pendingScheme(it, dark, contrast) }
     }
     val colors = pending ?: if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialExpressiveTheme(colorScheme = colors, content = content)
 }

@@ -12,15 +12,11 @@
     <string name="action_create_first_source">Create your first source</string>
     <string name="action_delete">Delete</string>
     <string name="action_discard">Discard</string>
-    <string name="action_discard_changes">Discard changes</string>
-    <string name="action_hide_key">Hide key</string>
     <string name="action_keep_editing">Keep editing</string>
     <string name="action_more">More options</string>
     <string name="action_move_earlier">Move earlier</string>
     <string name="action_move_later">Move later</string>
-    <string name="action_remove_reference">Remove source</string>
     <string name="action_reset">Reset</string>
-    <string name="action_save_source">Save source</string>
     <string name="action_save_to_gallery">Save to gallery</string>
     <string name="action_set_wallpaper">Set as wallpaper</string>
     <string name="action_show_key">Show key</string>
@@ -311,4 +307,10 @@
     <string name="action_open">Open</string>
     <string name="wallpaper_label">Wallpaper %1$d of %2$d</string>
     <string name="wallpaper_label_by_artist">Wallpaper %1$d of %2$d, art by %3$s</string>
+    <string name="action_save">Save</string>
+    <string name="action_remove_named">Remove %1$s</string>
+    <string name="action_more_named">More options for %1$s</string>
+    <string name="studio_in_use_home">In use on the home screen</string>
+    <string name="studio_in_use_lock">In use on the lock screen</string>
+    <string name="studio_in_use_both">In use on the home and lock screens</string>
 </resources>

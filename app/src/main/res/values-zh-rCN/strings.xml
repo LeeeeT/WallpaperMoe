@@ -12,15 +12,11 @@
     <string name="action_create_first_source">创建第一个来源</string>
     <string name="action_delete">删除</string>
     <string name="action_discard">放弃</string>
-    <string name="action_discard_changes">放弃更改</string>
-    <string name="action_hide_key">隐藏密钥</string>
     <string name="action_keep_editing">继续编辑</string>
     <string name="action_more">更多选项</string>
     <string name="action_move_earlier">向前移动</string>
     <string name="action_move_later">向后移动</string>
-    <string name="action_remove_reference">移除来源</string>
     <string name="action_reset">重置</string>
-    <string name="action_save_source">保存来源</string>
     <string name="action_save_to_gallery">保存到相册</string>
     <string name="action_set_wallpaper">设为壁纸</string>
     <string name="action_show_key">显示密钥</string>
@@ -294,4 +290,10 @@
     <string name="action_open">打开</string>
     <string name="wallpaper_label">壁纸 %1$d/%2$d</string>
     <string name="wallpaper_label_by_artist">壁纸 %1$d/%2$d，作者：%3$s</string>
+    <string name="action_save">保存</string>
+    <string name="action_remove_named">移除%1$s</string>
+    <string name="action_more_named">%1$s 的更多选项</string>
+    <string name="studio_in_use_home">正在用于主屏幕</string>
+    <string name="studio_in_use_lock">正在用于锁屏</string>
+    <string name="studio_in_use_both">正在用于主屏幕和锁屏</string>
 </resources>
