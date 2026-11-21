@@ -1,7 +1,8 @@
 package dev.leeeet.wallpapermoe.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -59,15 +59,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -368,43 +365,14 @@ fun WallpaperThumbnail(
     onOpen: () -> Unit,
     onFavoriteChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    interactionSource: MutableInteractionSource? = null,
 ) {
-    val openLabel = stringResource(R.string.action_open)
-    Card(
-        onClick = onOpen,
-        modifier = modifier.semantics {
-            onClick(openLabel) {
-                onOpen()
-                true
-            }
-        },
-        interactionSource = interactionSource,
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            AsyncImage(model = file, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            FavoriteToggle(favorite, onFavoriteChange, Modifier.align(Alignment.TopEnd).padding(4.dp))
-        }
+    Box(modifier.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer)) {
+        AsyncImage(
+            model = file,
+            contentDescription = label,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.action_open), onClick = onOpen),
+        )
+        FavoriteToggle(favorite, onFavoriteChange, Modifier.align(Alignment.TopEnd).padding(4.dp))
     }
 }
-
-class MoveLabels(val earlier: String, val later: String)
-
-@Composable
-fun moveLabels() = MoveLabels(stringResource(R.string.action_move_earlier), stringResource(R.string.action_move_later))
-
-fun Modifier.moveActions(labels: MoveLabels, index: Int, lastIndex: Int, enabled: Boolean = true, onMove: (Int) -> Unit): Modifier =
-    if (!enabled) this else semantics {
-        customActions = listOfNotNull(
-            CustomAccessibilityAction(labels.earlier) {
-                onMove(index - 1)
-                true
-            }.takeIf { index > 0 },
-            CustomAccessibilityAction(labels.later) {
-                onMove(index + 1)
-                true
-            }.takeIf { index < lastIndex },
-        )
-    }
-
-fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }
