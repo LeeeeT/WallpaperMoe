@@ -8,6 +8,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
+import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.CombineMode
 import dev.leeeet.wallpapermoe.model.Frequency
 import dev.leeeet.wallpapermoe.model.Kind
@@ -186,3 +187,8 @@ fun percent(value: Float): String = stringResource(R.string.percent, (value * 10
 
 @Composable
 fun bytes(value: Long): String = Formatter.formatShortFileSize(LocalContext.current, value)
+
+@Composable
+fun Image.label(position: Int, count: Int): String =
+    artist?.let { stringResource(R.string.wallpaper_label_by_artist, position, count, it) }
+        ?: stringResource(R.string.wallpaper_label, position, count)

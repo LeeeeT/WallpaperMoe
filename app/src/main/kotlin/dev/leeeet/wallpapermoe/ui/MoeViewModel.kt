@@ -8,7 +8,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.leeeet.wallpapermoe.MoeApp
 import dev.leeeet.wallpapermoe.R
-import dev.leeeet.wallpapermoe.data.Blobs
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Appearance
 import dev.leeeet.wallpapermoe.model.Frequency
@@ -35,7 +34,6 @@ import java.io.File
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,11 +43,10 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class Storage(val shown: Long, val favorites: Long, val ready: Long)
 
-data class Message(@StringRes val text: Int, val onResult: ((undone: Boolean) -> Unit)? = null)
+data class Message(@StringRes val text: Int)
 
 class MoeViewModel(application: Application) : AndroidViewModel(application) {
     private val graph = (application as MoeApp).graph
@@ -60,6 +57,7 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
     val status = graph.changer.status
     val active: StateFlow<Boolean> = activeState
     val messages = Channel<Message>(Channel.BUFFERED)
+    private val unfavorited = HashMap<String, Image>()
 
     val storage: StateFlow<Storage?> = data.filterNotNull()
         .map { data ->
@@ -79,11 +77,9 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun file(image: Image): File = graph.blobs.file(image.blob)
 
-    fun holdImages(images: List<Image>): Blobs.Pins =
-        graph.blobs.pins().also { pins -> images.forEach { graph.blobs.hold(pins, it.blob) } }
-
-    fun releaseImages(pins: Blobs.Pins) {
-        graph.scope.launch { release(pins) }
+    fun images(ids: List<String>, data: AppData): List<Image> {
+        val known = (data.favorites + data.shown.values.map { it.image } + data.history).associateBy(Image::id) + unfavorited
+        return ids.mapNotNull(known::get)
     }
 
     fun changeNow(screen: Screen) = graph.changer.changeNow(screen)
@@ -115,36 +111,9 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setWallhavenKey(key: String) = edit { it.copy(wallhavenKey = key.trim()) }
 
-    fun toggleFavorite(image: Image) {
-        val data = data.value ?: return
-        if (data.isFavorite(image)) removeFavorite(image) else edit { it.withFavorite(image, true) }
-    }
-
-    fun removeFavorite(image: Image) = write {
-        val pins = graph.blobs.pins()
-        var offered = false
-        try {
-            graph.blobs.hold(pins, image.blob)
-            val index = graph.store.transact(pins) { data ->
-                data.withFavorite(image, false) to data.favorites.indexOfFirst { it.id == image.id }
-            }
-            if (index >= 0) {
-                messages.send(Message(R.string.favorite_removed) { undone -> graph.scope.launch { undo(undone, image, index, pins) } })
-                offered = true
-            }
-        } finally {
-            if (!offered) release(pins)
-        }
-    }
-
-    private suspend fun undo(undone: Boolean, image: Image, index: Int, pins: Blobs.Pins) {
-        try {
-            if (undone) graph.store.update(pins) { it.withFavoriteAt(image, index) }
-        } catch (e: IOException) {
-            messages.send(Message(R.string.message_save_failed))
-        } finally {
-            release(pins)
-        }
+    fun setFavorite(image: Image, favorite: Boolean, index: Int = 0) {
+        if (!favorite) unfavorited[image.id] = image
+        edit { if (favorite) it.withFavoriteAt(image, index) else it.withFavorite(image, false) }
     }
 
     fun orderFavorites(ids: List<String>) = edit { it.withFavoriteOrder(ids) }
@@ -201,10 +170,6 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
                 messages.send(Message(R.string.message_save_failed))
             }
         }
-    }
-
-    private suspend fun release(pins: Blobs.Pins) = withContext(NonCancellable + Dispatchers.IO) {
-        graph.blobs.release(pins, graph.store.current().blobs())
     }
 
     private fun report(@StringRes done: Int, @StringRes failed: Int, block: suspend () -> Unit) {

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_activate_wallpaper">Activate Wallpaper Moe</string>
-    <string name="action_add_favorite">Add to favorites</string>
     <string name="action_add_source">Add a source</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
@@ -19,7 +18,6 @@
     <string name="action_more">More options</string>
     <string name="action_move_earlier">Move earlier</string>
     <string name="action_move_later">Move later</string>
-    <string name="action_remove_favorite">Remove from favorites</string>
     <string name="action_remove_reference">Remove source</string>
     <string name="action_reset">Reset</string>
     <string name="action_save_source">Save source</string>
@@ -27,7 +25,6 @@
     <string name="action_set_wallpaper">Set as wallpaper</string>
     <string name="action_show_key">Show key</string>
     <string name="action_try_again">Try again</string>
-    <string name="action_undo">Undo</string>
     <string name="action_view_source">View source</string>
     <string name="cache_description">Save wallpapers to reuse later, even when you’re offline.</string>
     <string name="cache_images_to_keep">Wallpapers to save</string>
@@ -46,7 +43,6 @@
     <string name="failure_favorites_empty">Favorites is empty</string>
     <string name="failure_unexpected">Something went wrong while changing the wallpaper</string>
     <string name="fallthrough_description">Use the first source that has a wallpaper.</string>
-    <string name="favorite_removed">Removed from favorites</string>
     <string name="favorites_empty">Tap a heart to keep a wallpaper here.</string>
     <string name="favorites_reorder_hint">Long-press and drag to reorder</string>
     <string name="favorites_source_summary_random">Saved wallpapers, at random</string>
@@ -134,9 +130,6 @@
     <string name="wallhaven_sketchy">Sketchy</string>
     <string name="wallpaper_artist">Art by %1$s</string>
     <string name="wallpaper_artist_unknown">View artist</string>
-    <string name="wallpaper_preview_description">Original wallpaper preview</string>
-    <string name="wallpaper_thumbnail_by_artist">Wallpaper by %1$s</string>
-    <string name="wallpaper_thumbnail_description">Saved wallpaper</string>
     <plurals name="pandora_subscribers">
         <item quantity="one">%1$d subscriber</item>
         <item quantity="other">%1$d subscribers</item>
@@ -314,4 +307,8 @@
     <string name="studio_use_both">Use on home and lock screens</string>
     <string name="activate_unavailable">No wallpaper picker is available on this device.</string>
     <string name="studio_detail_placeholder">Choose a source to edit it.</string>
+    <string name="action_favorite">Favorite</string>
+    <string name="action_open">Open</string>
+    <string name="wallpaper_label">Wallpaper %1$d of %2$d</string>
+    <string name="wallpaper_label_by_artist">Wallpaper %1$d of %2$d, art by %3$s</string>
 </resources>

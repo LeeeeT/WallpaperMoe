@@ -124,8 +124,11 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
                         file = model::file,
                         onFavorites = { open(Route.Favorites) },
                         onClear = { clearing = true },
-                        onPreview = { open(Route.Viewer(favorites = false, imageId = it.id)) },
-                        onFavorite = model::toggleFavorite,
+                        onPreview = { image ->
+                            val ids = (data.shown.values.map { it.image } + data.history).map(Image::id).distinct()
+                            open(Route.Viewer(ids, ids.indexOf(image.id), favorites = false))
+                        },
+                        onFavorite = { image, favorite -> model.setFavorite(image, favorite) },
                     )
                 }
             }
@@ -374,7 +377,7 @@ private fun HistorySection(
     onFavorites: () -> Unit,
     onClear: () -> Unit,
     onPreview: (Image) -> Unit,
-    onFavorite: (Image) -> Unit,
+    onFavorite: (Image, Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -397,38 +400,20 @@ private fun HistorySection(
                 val columns = ((maxWidth + gap) / (148.dp + gap)).toInt().coerceAtLeast(2)
                 val width = (maxWidth - gap * (columns - 1) - columns.dp) / columns
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    for (image in history) {
+                    history.forEachIndexed { index, image ->
                         WallpaperThumbnail(
                             image = image,
                             file = file(image),
+                            label = image.label(index + 1, history.size),
                             favorite = isFavorite(image),
-                            onClick = { onPreview(image) },
-                            onFavorite = { onFavorite(image) },
+                            onOpen = { onPreview(image) },
+                            onFavoriteChange = { onFavorite(image, it) },
                             modifier = Modifier.size(width, width / 0.7f),
                         )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun WallpaperThumbnail(image: Image, file: File, favorite: Boolean, onClick: () -> Unit, onFavorite: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick),
-    ) {
-        AsyncImage(
-            model = file,
-            contentDescription = image.artist?.let { stringResource(R.string.wallpaper_thumbnail_by_artist, it) }
-                ?: stringResource(R.string.wallpaper_thumbnail_description),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        FavoriteButton(favorite, onFavorite, Modifier.align(Alignment.TopEnd).padding(6.dp))
     }
 }
 

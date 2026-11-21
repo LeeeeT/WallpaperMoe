@@ -138,12 +138,21 @@ class ModelTest {
     }
 
     @Test
-    fun `an undone removal puts the favorite back at its index once`() {
+    fun `a favorite added again goes back to its index once`() {
         val data = AppData().withFavorite(image("a"), true).withFavorite(image("b"), true).withFavorite(image("c"), true)
         val restored = data.withFavorite(image("b"), false).withFavoriteAt(image("b"), 1)
         assertEquals(listOf("c", "b", "a"), restored.favorites.map { it.id })
         assertEquals(restored, restored.withFavoriteAt(image("b"), 0))
         assertEquals(listOf("c", "a", "b"), data.withFavorite(image("b"), false).withFavoriteAt(image("b"), 9).favorites.map { it.id })
+    }
+
+    @Test
+    fun `removed favorites keep their place among the tiles`() {
+        val tiles = listOf(image("a"), image("b"), image("c"), image("d"))
+        assertEquals(listOf("a", "b", "c", "d"), tiles.keeping(listOf(image("a"), image("c"))).map { it.id })
+        assertEquals(listOf("c", "a", "b"), tiles.take(3).keeping(listOf(image("c"), image("a"))).map { it.id })
+        assertEquals(listOf("e", "a", "b"), listOf(image("a"), image("b")).keeping(listOf(image("e"), image("a"))).map { it.id })
+        assertEquals(listOf("a", "b"), emptyList<Image>().keeping(listOf(image("a"), image("b"))).map { it.id })
     }
 
     @Test

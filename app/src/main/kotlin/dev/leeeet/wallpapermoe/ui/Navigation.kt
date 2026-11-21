@@ -52,7 +52,7 @@ sealed interface Route {
     data object Favorites : Route
 
     @Serializable
-    data class Viewer(val favorites: Boolean, val imageId: String) : Route
+    data class Viewer(val imageIds: List<String>, val index: Int, val favorites: Boolean) : Route
 
     @Serializable
     data class ScreenSettings(val screen: Screen) : Route

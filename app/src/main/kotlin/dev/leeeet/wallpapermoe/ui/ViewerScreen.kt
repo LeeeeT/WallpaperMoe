@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.leeeet.wallpapermoe.R
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.ZoomLimit
@@ -58,18 +59,14 @@ import dev.leeeet.wallpapermoe.model.Screen
 
 @Composable
 fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: () -> Unit) {
-    val images = remember {
-        if (route.favorites) data.favorites else (data.shown.values.map { it.image } + data.history).distinctBy(Image::id)
-    }
+    val images = remember(route) { model.images(route.imageIds, data) }
     if (images.isEmpty()) {
         LaunchedEffect(Unit) { back() }
         return
     }
-    DisposableEffect(images) {
-        val pins = model.holdImages(images)
-        onDispose { model.releaseImages(pins) }
-    }
-    val pager = rememberPagerState(initialPage = images.indexOfFirst { it.id == route.imageId }.coerceAtLeast(0)) { images.size }
+    val hold: ImageHold = viewModel()
+    LaunchedEffect(images) { hold.hold(images) }
+    val pager = rememberPagerState(initialPage = route.index.coerceIn(images.indices)) { images.size }
     var chrome by rememberSaveable { mutableStateOf(true) }
     val image = images[pager.currentPage]
     val context = LocalContext.current
@@ -88,7 +85,7 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
         HorizontalPager(state = pager, key = { images[it].id }) { page ->
             ZoomableAsyncImage(
                 model = model.file(images[page]),
-                contentDescription = stringResource(R.string.wallpaper_preview_description),
+                contentDescription = images[page].label(page + 1, images.size),
                 state = rememberZoomableImageState(rememberZoomableState(UnlimitedZoom)),
                 onClick = { chrome = !chrome },
                 onDoubleClick = ToggleZoom,
@@ -102,7 +99,10 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
             Row(Modifier.statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ScrimIconButton(R.drawable.ic_share, stringResource(R.string.action_share), { context.startActivity(model.shareIntent(image)) })
                 ScrimIconButton(R.drawable.ic_download, stringResource(R.string.action_save_to_gallery), { model.saveToGallery(image) })
-                FavoriteButton(data.isFavorite(image), { model.toggleFavorite(image) })
+                FavoriteToggle(data.isFavorite(image), { favorite ->
+                    val index = if (route.favorites) images.take(pager.currentPage).count(data::isFavorite) else 0
+                    model.setFavorite(image, favorite, index)
+                })
             }
         }
         Column(

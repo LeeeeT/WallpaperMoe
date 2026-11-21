@@ -36,6 +36,15 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import java.io.File
+import dev.leeeet.wallpapermoe.model.Image
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -357,11 +366,32 @@ fun ScrimIconButton(@DrawableRes icon: Int, contentDescription: String, onClick:
 }
 
 @Composable
-fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ScrimIconButton(
-        icon = if (favorite) R.drawable.ic_favorite_fill else R.drawable.ic_favorite,
-        contentDescription = stringResource(if (favorite) R.string.action_remove_favorite else R.string.action_add_favorite),
-        onClick = onClick,
-        modifier = modifier,
-    )
+fun FavoriteToggle(favorite: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalIconToggleButton(checked = favorite, onCheckedChange = onChange, modifier = modifier) {
+        Icon(
+            painterResource(if (favorite) R.drawable.ic_favorite_fill else R.drawable.ic_favorite),
+            stringResource(R.string.action_favorite),
+        )
+    }
+}
+
+@Composable
+fun WallpaperThumbnail(
+    image: Image,
+    file: File,
+    label: String,
+    favorite: Boolean,
+    onOpen: () -> Unit,
+    onFavoriteChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer)) {
+        AsyncImage(
+            model = file,
+            contentDescription = label,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.action_open), onClick = onOpen),
+        )
+        FavoriteToggle(favorite, onFavoriteChange, Modifier.align(Alignment.TopEnd).padding(4.dp))
+    }
 }

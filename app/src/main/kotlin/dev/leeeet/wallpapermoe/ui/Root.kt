@@ -2,9 +2,7 @@ package dev.leeeet.wallpapermoe.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
@@ -51,16 +49,7 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     }
     LaunchedEffect(Unit) {
         model.messages.receiveAsFlow().collectLatest { message ->
-            var result = SnackbarResult.Dismissed
-            try {
-                result = snackbar.showSnackbar(
-                    message = resources.getString(message.text),
-                    actionLabel = message.onResult?.let { resources.getString(R.string.action_undo) },
-                    duration = if (message.onResult == null) SnackbarDuration.Short else SnackbarDuration.Long,
-                )
-            } finally {
-                message.onResult?.invoke(result == SnackbarResult.ActionPerformed)
-            }
+            snackbar.showSnackbar(resources.getString(message.text))
         }
     }
 
@@ -73,7 +62,7 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
         entry<Route.Today>(metadata = tabRoot()) { TodayScreen(model, data, open, select) }
         entry<Route.Studio>(metadata = listPane(placeholder)) { StudioScreen(model, data, open) }
         entry<Route.Settings>(metadata = tabRoot()) { SettingsScreen(model, data) }
-        entry<Route.Favorites> { FavoritesScreen(model, data, open, back) }
+        entry<Route.Favorites> { FavoritesScreen(model, open, back) }
         entry<Route.Viewer> { ViewerScreen(it, model, data, back) }
         entry<Route.ScreenSettings> { ScreenPage(it.screen, model, data, back) }
         entry<Route.Editor>(metadata = detailPane()) { EditorScreen(it, model, data, open, back) }
