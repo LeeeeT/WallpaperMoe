@@ -19,12 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -57,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,16 +122,16 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
+                    IconButton(onClick = leave) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
                 },
                 actions = {
                     if (saved != null) {
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more)) }
+                            IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_more)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.action_delete)) },
-                                    leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
                                     onClick = {
                                         menu = false
                                         deleting = true
@@ -469,7 +464,7 @@ private fun ReferenceRow(
                 )
             }
             handle?.invoke()
-            IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, stringResource(R.string.action_remove_reference)) }
+            IconButton(onClick = onRemove) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_remove_reference)) }
         }
     }
 }
@@ -589,8 +584,7 @@ private fun CombineEditor(recipe: Recipe.Combine, context: EditorContext) {
                             onRemove = { update(recipe.copy(sourceIds = recipe.sourceIds - input.id)) },
                             elevation = elevation,
                             handle = {
-                                Icon(
-                                    Icons.Filled.DragHandle,
+                                Icon(painterResource(R.drawable.ic_drag_handle),
                                     null,
                                     Modifier
                                         .draggableHandle(

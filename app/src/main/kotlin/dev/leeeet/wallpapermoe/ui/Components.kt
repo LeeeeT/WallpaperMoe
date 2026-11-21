@@ -1,5 +1,6 @@
 package dev.leeeet.wallpapermoe.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,17 +20,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.CallMerge
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Brush
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,9 +37,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -76,13 +66,13 @@ fun SectionHeader(title: String, detail: String? = null) {
 }
 
 @Composable
-fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+fun EmptyState(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(icon, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(icon), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
@@ -103,7 +93,7 @@ fun PickerField(value: String, onClick: () -> Unit, modifier: Modifier = Modifie
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Icon(Icons.Filled.KeyboardArrowDown, null)
+            Icon(painterResource(R.drawable.ic_keyboard_arrow_down), null)
         }
     }
 }
@@ -172,15 +162,16 @@ private fun RowScope.RowText(label: String, detail: String?) {
     }
 }
 
-val Kind.icon: ImageVector
+@get:DrawableRes
+val Kind.icon: Int
     get() = when (this) {
-        Kind.FAVORITES -> Icons.Outlined.Favorite
-        Kind.PANDORA -> Icons.Outlined.Public
-        Kind.WALLHAVEN -> Icons.Outlined.Search
-        Kind.NEKOS_BEST -> Icons.Outlined.Brush
-        Kind.FOLDER -> Icons.Outlined.Folder
-        Kind.KEEP_READY -> Icons.Outlined.Inventory2
-        Kind.COMBINE -> Icons.AutoMirrored.Outlined.CallMerge
+        Kind.FAVORITES -> R.drawable.ic_favorite
+        Kind.PANDORA -> R.drawable.ic_public
+        Kind.WALLHAVEN -> R.drawable.ic_search
+        Kind.NEKOS_BEST -> R.drawable.ic_brush
+        Kind.FOLDER -> R.drawable.ic_folder
+        Kind.KEEP_READY -> R.drawable.ic_inventory_2
+        Kind.COMBINE -> R.drawable.ic_call_merge
     }
 
 @Composable
@@ -191,7 +182,7 @@ fun SourceGlyph(kind: Kind, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryFixed,
     ) {
-        Box(contentAlignment = Alignment.Center) { Icon(kind.icon, null, Modifier.size(22.dp)) }
+        Box(contentAlignment = Alignment.Center) { Icon(painterResource(kind.icon), null, Modifier.size(22.dp)) }
     }
 }
 
@@ -352,7 +343,7 @@ fun LabeledIntSlider(label: String, value: Int, range: IntRange, onChange: (Int)
 }
 
 @Composable
-fun ScrimIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun ScrimIconButton(@DrawableRes icon: Int, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -361,14 +352,14 @@ fun ScrimIconButton(icon: ImageVector, contentDescription: String, onClick: () -
         contentColor = if (enabled) Color.White else Color.White.copy(alpha = 0.5f),
         modifier = modifier.size(48.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription) }
+        Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), contentDescription) }
     }
 }
 
 @Composable
 fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ScrimIconButton(
-        icon = if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+        icon = if (favorite) R.drawable.ic_favorite_fill else R.drawable.ic_favorite,
         contentDescription = stringResource(if (favorite) R.string.action_remove_favorite else R.string.action_add_favorite),
         onClick = onClick,
         modifier = modifier,

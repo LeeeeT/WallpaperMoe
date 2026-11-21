@@ -26,12 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +61,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -220,7 +215,7 @@ private fun Hero(
         )
         StatusPill(status, source != null, active, Modifier.align(Alignment.TopStart).padding(16.dp))
         ScrimIconButton(
-            icon = Icons.Filled.Tune,
+            icon = R.drawable.ic_tune,
             contentDescription = stringResource(R.string.screen_settings, stringResource(screen.label)),
             onClick = onSettings,
             modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
@@ -277,12 +272,11 @@ private fun HeroActions(action: PrimaryAction, working: Boolean, onPrimary: () -
             if (working) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {
-                Icon(
-                    when (action) {
-                        PrimaryAction.CREATE_SOURCE, PrimaryAction.CHOOSE_SOURCE -> Icons.AutoMirrored.Filled.List
-                        PrimaryAction.ACTIVATE -> Icons.Filled.Wallpaper
-                        PrimaryAction.CHANGE -> Icons.Filled.Refresh
-                    },
+                Icon(painterResource(when (action) {
+                        PrimaryAction.CREATE_SOURCE, PrimaryAction.CHOOSE_SOURCE -> R.drawable.ic_list
+                        PrimaryAction.ACTIVATE -> R.drawable.ic_wallpaper_fill
+                        PrimaryAction.CHANGE -> R.drawable.ic_refresh
+                    }),
                     contentDescription = null,
                 )
             }
@@ -388,7 +382,7 @@ private fun HistorySection(
             Text(stringResource(R.string.history_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (history.isNotEmpty()) TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
             OutlinedButton(onClick = onFavorites) {
-                Icon(Icons.Filled.Favorite, null, Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ic_favorite_fill), null, Modifier.size(18.dp))
                 Text(stringResource(R.string.favorites_title), Modifier.padding(start = 6.dp))
             }
         }

@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -100,12 +96,12 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
             )
         }
         AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart)) {
-            ScrimIconButton(Icons.Filled.Close, stringResource(R.string.action_close), back, Modifier.statusBarsPadding().padding(12.dp))
+            ScrimIconButton(R.drawable.ic_close, stringResource(R.string.action_close), back, Modifier.statusBarsPadding().padding(12.dp))
         }
         AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopEnd)) {
             Row(Modifier.statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScrimIconButton(Icons.Filled.Share, stringResource(R.string.action_share), { context.startActivity(model.shareIntent(image)) })
-                ScrimIconButton(Icons.Filled.SaveAlt, stringResource(R.string.action_save_to_gallery), { model.saveToGallery(image) })
+                ScrimIconButton(R.drawable.ic_share, stringResource(R.string.action_share), { context.startActivity(model.shareIntent(image)) })
+                ScrimIconButton(R.drawable.ic_download, stringResource(R.string.action_save_to_gallery), { model.saveToGallery(image) })
                 FavoriteButton(data.isFavorite(image), { model.toggleFavorite(image) })
             }
         }

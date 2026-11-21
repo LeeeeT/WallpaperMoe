@@ -4,8 +4,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -24,9 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -46,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -83,7 +79,7 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
-                icon = { Icon(Icons.Filled.Add, null) },
+                icon = { Icon(painterResource(R.drawable.ic_add), null) },
                 text = { Text(stringResource(R.string.action_add_source)) },
                 shape = MaterialTheme.shapes.large,
             )
@@ -92,7 +88,7 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (order.isEmpty()) {
-                EmptyState(Icons.Outlined.AccountTree, stringResource(R.string.studio_empty), Modifier.align(Alignment.Center))
+                EmptyState(R.drawable.ic_account_tree, stringResource(R.string.studio_empty), Modifier.align(Alignment.Center))
             } else {
                 LazyColumn(
                     modifier = Modifier.contentWidth().fillMaxHeight().align(Alignment.TopCenter),
@@ -142,8 +138,7 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
                                     onPlace = { model.place(source.id, it) },
                                     onDelete = { deleting = source.id },
                                     handle = {
-                                        Icon(
-                                            Icons.Filled.DragHandle,
+                                        Icon(painterResource(R.drawable.ic_drag_handle),
                                             null,
                                             Modifier
                                                 .draggableHandle(
@@ -225,7 +220,7 @@ private fun StudioRow(
                 )
             }
             handle()
-            IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, stringResource(R.string.action_delete)) }
+            IconButton(onClick = onDelete) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_delete)) }
         }
         DropdownMenu(expanded = placing, onDismissRequest = { placing = false }) {
             for ((placement, label) in listOf(

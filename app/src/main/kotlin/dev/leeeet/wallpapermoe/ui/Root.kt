@@ -1,5 +1,6 @@
 package dev.leeeet.wallpapermoe.ui
 
+import androidx.annotation.DrawableRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -14,13 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -48,8 +42,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -168,10 +162,11 @@ private fun TabFrame(tab: Tab, onSelect: (Tab) -> Unit, content: @Composable (Ta
     }
 }
 
-private fun Tab.icon(selected: Boolean): ImageVector = when (this) {
-    Tab.TODAY -> if (selected) Icons.Filled.Wallpaper else Icons.Outlined.Wallpaper
-    Tab.STUDIO -> if (selected) Icons.Filled.AccountTree else Icons.Outlined.AccountTree
-    Tab.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
+@DrawableRes
+private fun Tab.icon(selected: Boolean): Int = when (this) {
+    Tab.TODAY -> if (selected) R.drawable.ic_wallpaper_fill else R.drawable.ic_wallpaper
+    Tab.STUDIO -> if (selected) R.drawable.ic_account_tree_fill else R.drawable.ic_account_tree
+    Tab.SETTINGS -> if (selected) R.drawable.ic_settings_fill else R.drawable.ic_settings
 }
 
 @Composable
@@ -191,7 +186,7 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
             NavigationBarItem(
                 selected = selected == tab,
                 onClick = { onSelect(tab) },
-                icon = { Icon(tab.icon(selected == tab), label) },
+                icon = { Icon(painterResource(tab.icon(selected == tab)), label) },
                 label = { Text(label, maxLines = 1) },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
             )
@@ -208,7 +203,7 @@ private fun TabRail(selected: Tab, onSelect: (Tab) -> Unit) {
             NavigationRailItem(
                 selected = selected == tab,
                 onClick = { onSelect(tab) },
-                icon = { Icon(tab.icon(selected == tab), label) },
+                icon = { Icon(painterResource(tab.icon(selected == tab)), label) },
                 label = { Text(label, maxLines = 1) },
                 colors = NavigationRailItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer),
             )
