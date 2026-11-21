@@ -1,6 +1,6 @@
 package dev.leeeet.wallpapermoe.ui
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,17 +35,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
@@ -105,13 +101,12 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
                         )
                     }
                     itemsIndexed(order, key = { _, source -> source.id }) { index, source ->
-                        ReorderableItem(reorder, key = source.id) { dragging ->
+                        ReorderableItem(reorder, key = source.id) {
                             StudioItem(
                                 source = source,
                                 data = data,
                                 index = index,
                                 count = order.size,
-                                dragging = dragging,
                                 onOpen = { open(Route.Editor(source.id, source.recipe.kind)) },
                                 onPlace = { model.place(source.id, it) },
                                 onDelete = { deleting = source.id },
@@ -146,7 +141,6 @@ private fun ReorderableCollectionItemScope.StudioItem(
     data: AppData,
     index: Int,
     count: Int,
-    dragging: Boolean,
     onOpen: () -> Unit,
     onPlace: (Placement) -> Unit,
     onDelete: () -> Unit,
@@ -154,29 +148,14 @@ private fun ReorderableCollectionItemScope.StudioItem(
     onDragStopped: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp)
-    val shapes = segment(index, count)
-    val earlier = stringResource(R.string.action_move_earlier)
-    val later = stringResource(R.string.action_move_later)
+    val interactions = remember { MutableInteractionSource() }
     val usage = data.usage(source.id)
     SegmentedListItem(
         colors = segmentColors(),
         onClick = onOpen,
-        shapes = shapes,
-        modifier = Modifier
-            .shadow(elevation, shapes.shape)
-            .semantics {
-                customActions = listOfNotNull(
-                    CustomAccessibilityAction(earlier) {
-                        onMove(index - 1)
-                        true
-                    }.takeIf { index > 0 },
-                    CustomAccessibilityAction(later) {
-                        onMove(index + 1)
-                        true
-                    }.takeIf { index < count - 1 },
-                )
-            },
+        shapes = segment(index, count),
+        interactionSource = interactions,
+        modifier = Modifier.moveActions(moveLabels(), index, count - 1, onMove),
         leadingContent = { SourceGlyph(source.recipe.kind) },
         supportingContent = {
             Column {
@@ -191,6 +170,7 @@ private fun ReorderableCollectionItemScope.StudioItem(
                     null,
                     Modifier
                         .draggableHandle(
+                            interactionSource = interactions,
                             onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
                             onDragStopped = {
                                 haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)

@@ -147,12 +147,13 @@ class ModelTest {
     }
 
     @Test
-    fun `removed favorites keep their place among the tiles`() {
+    fun `the favorites grid keeps its order and adds new favorites in place`() {
         val tiles = listOf(image("a"), image("b"), image("c"), image("d"))
-        assertEquals(listOf("a", "b", "c", "d"), tiles.keeping(listOf(image("a"), image("c"))).map { it.id })
-        assertEquals(listOf("c", "a", "b"), tiles.take(3).keeping(listOf(image("c"), image("a"))).map { it.id })
-        assertEquals(listOf("e", "a", "b"), listOf(image("a"), image("b")).keeping(listOf(image("e"), image("a"))).map { it.id })
-        assertEquals(listOf("a", "b"), emptyList<Image>().keeping(listOf(image("a"), image("b"))).map { it.id })
+        assertEquals(listOf("a", "b", "c", "d"), tiles.including(listOf(image("a"), image("c"))).map { it.id })
+        assertEquals(listOf("a", "b", "c"), tiles.take(3).including(listOf(image("c"), image("a"))).map { it.id })
+        assertEquals(listOf("e", "a", "b"), listOf(image("a"), image("b")).including(listOf(image("e"), image("a"))).map { it.id })
+        assertEquals(listOf("a", "n", "x", "b"), listOf(image("a"), image("x"), image("b")).including(listOf(image("a"), image("n"), image("b"))).map { it.id })
+        assertEquals(listOf("a", "b"), emptyList<Image>().including(listOf(image("a"), image("b"))).map { it.id })
     }
 
     @Test

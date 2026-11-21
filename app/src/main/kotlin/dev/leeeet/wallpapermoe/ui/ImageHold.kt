@@ -4,16 +4,15 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.leeeet.wallpapermoe.MoeApp
+import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.blobs
-import dev.leeeet.wallpapermoe.model.keeping
+import dev.leeeet.wallpapermoe.model.including
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 open class ImageHold(application: Application) : AndroidViewModel(application) {
@@ -35,18 +34,25 @@ open class ImageHold(application: Application) : AndroidViewModel(application) {
 data class Tile(val image: Image, val favorite: Boolean)
 
 class FavoritesModel(application: Application) : ImageHold(application) {
-    private var shown: List<Image> = emptyList()
+    private var data = AppData()
+    private val shown = MutableStateFlow<List<Tile>?>(null)
+    val tiles: StateFlow<List<Tile>?> = shown
 
-    val tiles: StateFlow<List<Tile>?> = graph.store.data
-        .filterNotNull()
-        .map { data ->
-            shown = shown.keeping(data.favorites)
-            hold(shown)
-            shown.map { Tile(it, data.isFavorite(it)) }
+    init {
+        viewModelScope.launch {
+            graph.store.data.filterNotNull().collect {
+                data = it
+                show(images().including(it.favorites))
+            }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }
 
-    fun arrange(images: List<Image>) {
-        shown = images
+    fun move(from: Int, to: Int) = show(images().moved(from, to))
+
+    private fun images() = shown.value.orEmpty().map(Tile::image)
+
+    private fun show(images: List<Image>) {
+        hold(images)
+        shown.value = images.map { Tile(it, data.isFavorite(it)) }
     }
 }

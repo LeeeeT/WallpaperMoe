@@ -3,7 +3,7 @@ package dev.leeeet.wallpapermoe.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,17 +49,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
@@ -424,12 +420,14 @@ private fun ReferenceItem(
     onOpen: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
     handle: (@Composable () -> Unit)? = null,
 ) {
     SegmentedListItem(
         colors = segmentColors(),
         onClick = onOpen,
         shapes = shapes,
+        interactionSource = interactionSource,
         modifier = modifier,
         leadingContent = { SourceGlyph(source.recipe.kind) },
         supportingContent = { Text(source.summary(data)) },
@@ -539,8 +537,7 @@ private fun KeepReadyEditor(recipe: Recipe.KeepReady, context: EditorContext) {
 private fun CombineEditor(recipe: Recipe.Combine, context: EditorContext) {
     val update = context.update
     val haptic = LocalHapticFeedback.current
-    val earlier = stringResource(R.string.action_move_earlier)
-    val later = stringResource(R.string.action_move_later)
+    val moves = moveLabels()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(stringResource(R.string.source_list_title))
         val inputs = recipe.sourceIds.mapNotNull(context.data::source)
@@ -553,37 +550,25 @@ private fun CombineEditor(recipe: Recipe.Combine, context: EditorContext) {
                 onSettle = move,
                 onMove = { haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) },
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) { index, input, dragging ->
+            ) { index, input, _ ->
                 key(input.id) {
                     ReorderableItem {
-                        val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp)
-                        val shapes = segment(index, inputs.size)
+                        val interactions = remember { MutableInteractionSource() }
                         ReferenceItem(
                             source = input,
                             data = context.data,
-                            shapes = shapes,
+                            shapes = segment(index, inputs.size),
                             onOpen = { context.open(Route.Editor(input.id, input.recipe.kind)) },
                             onRemove = { update(recipe.copy(sourceIds = recipe.sourceIds - input.id)) },
-                            modifier = Modifier
-                                .shadow(elevation, shapes.shape)
-                                .semantics {
-                                    customActions = listOfNotNull(
-                                        CustomAccessibilityAction(earlier) {
-                                            move(index, index - 1)
-                                            true
-                                        }.takeIf { index > 0 },
-                                        CustomAccessibilityAction(later) {
-                                            move(index, index + 1)
-                                            true
-                                        }.takeIf { index < inputs.lastIndex },
-                                    )
-                                },
+                            interactionSource = interactions,
+                            modifier = Modifier.moveActions(moves, index, inputs.lastIndex) { to -> move(index, to) },
                             handle = {
                                 Icon(
                                     painterResource(R.drawable.ic_drag_handle),
                                     null,
                                     Modifier
                                         .draggableHandle(
+                                            interactionSource = interactions,
                                             onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
                                             onDragStopped = { haptic.performHapticFeedback(HapticFeedbackType.GestureEnd) },
                                         )

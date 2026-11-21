@@ -83,19 +83,19 @@ fun AppData.withFavorite(image: Image, favorite: Boolean): AppData = copy(
 fun AppData.withFavoriteAt(image: Image, index: Int): AppData =
     if (isFavorite(image)) this else copy(favorites = favorites.toMutableList().apply { add(index.coerceIn(0, size), image) })
 
-fun List<Image>.keeping(favorites: List<Image>): List<Image> {
-    val ids = favorites.mapTo(HashSet(), Image::id)
-    val kept = favorites.toMutableList()
+fun List<Image>.including(favorites: List<Image>): List<Image> {
+    val shown = mapTo(HashSet(), Image::id)
+    val result = toMutableList()
     var anchor = -1
-    for (image in this) {
-        if (image.id in ids) {
-            anchor = kept.indexOfFirst { it.id == image.id }
+    for (favorite in favorites) {
+        if (favorite.id in shown) {
+            anchor = result.indexOfFirst { it.id == favorite.id }
         } else {
             anchor += 1
-            kept.add(anchor, image)
+            result.add(anchor, favorite)
         }
     }
-    return kept
+    return result
 }
 
 fun AppData.withFavoriteOrder(ids: List<String>): AppData {

@@ -1,6 +1,6 @@
 package dev.leeeet.wallpapermoe.ui
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,10 +15,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -34,9 +32,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,7 +52,7 @@ fun FavoritesScreen(model: MoeViewModel, open: (Route) -> Unit, back: () -> Unit
             val navigation = @Composable {
                 IconButton(onClick = back) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
             }
-            if (tiles.count(Tile::favorite) > 1) {
+            if (tiles.size > 1) {
                 TopAppBar(
                     title = title,
                     subtitle = { Text(stringResource(R.string.favorites_reorder_hint)) },
@@ -86,70 +81,50 @@ private fun FavoritesGrid(tiles: List<Tile>, model: MoeViewModel, favorites: Fav
     val grid = rememberLazyGridState()
     val reorder = rememberReorderableLazyGridState(grid) { from, to ->
         ordered = ordered.moved(from.index, to.index)
+        favorites.move(from.index, to.index)
         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
-    val commit = { list: List<Tile> ->
-        favorites.arrange(list.map(Tile::image))
-        model.orderFavorites(list.filter(Tile::favorite).map { it.image.id })
-    }
-    val earlier = stringResource(R.string.action_move_earlier)
-    val later = stringResource(R.string.action_move_later)
+    val save = { model.orderFavorites(favorites.tiles.value.orEmpty().filter(Tile::favorite).map { it.image.id }) }
+    val moves = moveLabels()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(148.dp),
         modifier = modifier.contentWidth().fillMaxHeight(),
         state = grid,
         contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(ordered, key = { _, tile -> tile.image.id }) { index, tile ->
-            ReorderableItem(reorder, key = tile.image.id, enabled = tile.favorite) { dragging ->
-                val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "elevation")
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    shadowElevation = elevation,
+            ReorderableItem(reorder, key = tile.image.id) {
+                val interactions = remember { MutableInteractionSource() }
+                WallpaperThumbnail(
+                    image = tile.image,
+                    file = model.file(tile.image),
+                    label = tile.image.label(index + 1, ordered.size),
+                    favorite = tile.favorite,
+                    onOpen = { open(Route.Viewer(ordered.map { it.image.id }, index, favorites = true)) },
+                    onFavoriteChange = { favorite ->
+                        model.setFavorite(tile.image, favorite, ordered.take(index).count(Tile::favorite))
+                    },
+                    interactionSource = interactions,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(0.7f)
                         .longPressDraggableHandle(
-                            enabled = tile.favorite,
+                            interactionSource = interactions,
                             onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
                             onDragStopped = {
                                 haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                commit(ordered)
+                                save()
                             },
                         )
-                        .semantics {
-                            if (tile.favorite) {
-                                customActions = listOfNotNull(
-                                    CustomAccessibilityAction(earlier) {
-                                        commit(ordered.moved(index, index - 1))
-                                        true
-                                    }.takeIf { index > 0 },
-                                    CustomAccessibilityAction(later) {
-                                        commit(ordered.moved(index, index + 1))
-                                        true
-                                    }.takeIf { index < ordered.lastIndex },
-                                )
-                            }
+                        .moveActions(moves, index, ordered.lastIndex) { to ->
+                            favorites.move(index, to)
+                            save()
                         },
-                ) {
-                    WallpaperThumbnail(
-                        image = tile.image,
-                        file = model.file(tile.image),
-                        label = tile.image.label(index + 1, ordered.size),
-                        favorite = tile.favorite,
-                        onOpen = { open(Route.Viewer(ordered.map { it.image.id }, index, favorites = true)) },
-                        onFavoriteChange = { favorite ->
-                            model.setFavorite(tile.image, favorite, ordered.take(index).count(Tile::favorite))
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                )
             }
         }
     }
 }
-
-fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }
