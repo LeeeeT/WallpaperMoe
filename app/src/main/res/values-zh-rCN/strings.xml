@@ -291,4 +291,7 @@
     <string name="studio_in_use_both">正在用于主屏幕和锁屏</string>
     <string name="action_hide_controls">隐藏控件</string>
     <string name="action_show_controls">显示控件</string>
+    <plurals name="history_hint">
+        <item quantity="other">最近 %1$d 张壁纸</item>
+    </plurals>
 </resources>

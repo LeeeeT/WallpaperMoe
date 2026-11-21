@@ -67,7 +67,6 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
         entry<Route.Today>(metadata = tabRoot()) { TodayScreen(model, data, open, select) }
         entry<Route.Studio>(metadata = listPane(placeholder)) { StudioScreen(model, data, open) }
         entry<Route.Settings>(metadata = tabRoot()) { SettingsScreen(model, data) }
-        entry<Route.Favorites> { FavoritesScreen(model, open, back) }
         entry<Route.Viewer>(metadata = fullScreen()) { ViewerScreen(it, model, data, back) }
         entry<Route.ScreenSettings> { ScreenPage(it.screen, model, data, back) }
         entry<Route.Editor>(metadata = detailPane()) { EditorScreen(it, model, data, open, back) }

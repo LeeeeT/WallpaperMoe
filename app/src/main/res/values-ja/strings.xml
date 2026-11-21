@@ -291,4 +291,7 @@
     <string name="studio_in_use_both">ホーム画面とロック画面で使用中</string>
     <string name="action_hide_controls">操作ボタンを隠す</string>
     <string name="action_show_controls">操作ボタンを表示</string>
+    <plurals name="history_hint">
+        <item quantity="other">直近%1$d枚の壁紙</item>
+    </plurals>
 </resources>

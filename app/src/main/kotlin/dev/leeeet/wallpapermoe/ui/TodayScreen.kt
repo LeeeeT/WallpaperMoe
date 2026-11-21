@@ -7,11 +7,11 @@ import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,19 +22,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +50,11 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,31 +66,46 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
+import dev.leeeet.wallpapermoe.model.HISTORY_LIMIT
 import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Status
 import dev.leeeet.wallpapermoe.service.renderEffect
-import java.io.File
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 private enum class PrimaryAction { CREATE_SOURCE, CHOOSE_SOURCE, ACTIVATE, CHANGE }
+
+private enum class Gallery(val label: Int) {
+    HISTORY(R.string.history_title),
+    FAVORITES(R.string.favorites_title),
+}
+
+private const val TILE_ASPECT = 0.7f
 
 @Composable
 fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, select: (Tab) -> Unit) {
@@ -113,56 +136,133 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     val changing = Screen.entries.filter { statuses[data.feedOwner(it)] == Status.Working }.toSet()
     val working = action == PrimaryAction.CHANGE && status == Status.Working
 
+    val favorites: FavoritesModel = viewModel()
+    val tiles = favorites.tiles.collectAsStateWithLifecycle().value.orEmpty()
+    var gallery by rememberSaveable { mutableStateOf(Gallery.HISTORY) }
+    LaunchedEffect(gallery) { favorites.keepRemoved(gallery == Gallery.FAVORITES) }
+    val grid = rememberLazyGridState()
+    val haptics = LocalHapticFeedback.current
+    val moves = moveLabels()
+    var ordered by remember(tiles) { mutableStateOf(tiles) }
+    val reorder = rememberReorderableLazyGridState(grid) { from, to ->
+        val fromIndex = ordered.indexOfFirst { it.image.id == from.key }
+        val toIndex = ordered.indexOfFirst { it.image.id == to.key }
+        if (fromIndex >= 0 && toIndex >= 0) {
+            ordered = ordered.moved(fromIndex, toIndex)
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        }
+    }
+    val arrange = { list: List<Tile> ->
+        favorites.arrange(list.map(Tile::image))
+        model.orderFavorites(list.filter(Tile::favorite).map { it.image.id })
+    }
+
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_today)) },
-                actions = {
-                    IconButton(onClick = { open(Route.Favorites) }) {
-                        Icon(painterResource(R.drawable.ic_favorite), stringResource(R.string.favorites_title))
-                    }
-                },
                 scrollBehavior = scroll,
             )
         },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            LazyColumn(
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(148.dp),
+                state = grid,
                 modifier = Modifier.contentWidth().align(Alignment.TopCenter),
                 contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { ScreenPreviews(model, data, screen, changing) { screen = it } }
-                item {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                wide { ScreenPreviews(model, data, screen, changing) { screen = it } }
+                wide {
+                    Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
                         PrimaryButton(action, !working, onPrimary)
                     }
                 }
-                item {
+                wide {
                     ScreenItems(
                         data = data,
                         screen = screen,
                         onChooseSource = { choosingSource = true },
                         onSettings = { open(Route.ScreenSettings(screen)) },
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
                 if (status is Status.Failed) {
-                    item { FailureCard(status.failure.message(), active) { model.changeNow(target) } }
+                    wide {
+                        Box(Modifier.padding(top = 8.dp)) { FailureCard(status.failure.message(), active) { model.changeNow(target) } }
+                    }
                 }
-                item {
-                    HistorySection(
-                        history = data.history,
-                        isFavorite = data::isFavorite,
-                        file = model::file,
-                        onClear = { clearing = true },
-                        onPreview = { image ->
-                            val ids = (data.shown.values.map { it.image } + data.history).map(Image::id).distinct()
-                            open(Route.Viewer(ids, ids.indexOf(image.id), favorites = false))
+                wide {
+                    GalleryHeader(
+                        gallery = gallery,
+                        onSelect = { gallery = it },
+                        hint = when {
+                            gallery == Gallery.HISTORY && data.history.isNotEmpty() ->
+                                pluralStringResource(R.plurals.history_hint, HISTORY_LIMIT, HISTORY_LIMIT)
+                            gallery == Gallery.FAVORITES && ordered.count(Tile::favorite) > 1 -> stringResource(R.string.favorites_reorder_hint)
+                            else -> null
                         },
-                        onFavorite = { image, favorite -> model.setFavorite(image, favorite) },
+                        onClear = if (gallery == Gallery.HISTORY && data.history.isNotEmpty()) ({ clearing = true }) else null,
+                        modifier = Modifier.padding(top = 16.dp),
                     )
+                }
+                when (gallery) {
+                    Gallery.HISTORY -> if (data.history.isEmpty()) {
+                        wide { GalleryEmpty(stringResource(R.string.history_empty)) }
+                    } else {
+                        itemsIndexed(data.history, key = { _, image -> image.id }) { index, image ->
+                            WallpaperThumbnail(
+                                image = image,
+                                file = model.file(image),
+                                label = image.label(index + 1, data.history.size),
+                                favorite = data.isFavorite(image),
+                                onOpen = {
+                                    val ids = (data.shown.values.map { it.image } + data.history).map(Image::id).distinct()
+                                    open(Route.Viewer(ids, ids.indexOf(image.id), favorites = false))
+                                },
+                                onFavoriteChange = { model.setFavorite(image, it) },
+                                modifier = Modifier.aspectRatio(TILE_ASPECT),
+                            )
+                        }
+                    }
+                    Gallery.FAVORITES -> if (ordered.isEmpty()) {
+                        wide { GalleryEmpty(stringResource(R.string.favorites_empty)) }
+                    } else {
+                        itemsIndexed(ordered, key = { _, tile -> tile.image.id }) { index, tile ->
+                            ReorderableItem(reorder, key = tile.image.id, enabled = tile.favorite) {
+                                val interactions = remember { MutableInteractionSource() }
+                                WallpaperThumbnail(
+                                    image = tile.image,
+                                    file = model.file(tile.image),
+                                    label = tile.image.label(index + 1, ordered.size),
+                                    favorite = tile.favorite,
+                                    onOpen = { open(Route.Viewer(ordered.map { it.image.id }, index, favorites = true)) },
+                                    onFavoriteChange = { favorite ->
+                                        model.setFavorite(tile.image, favorite, ordered.take(index).count(Tile::favorite))
+                                    },
+                                    interactionSource = interactions,
+                                    modifier = Modifier
+                                        .aspectRatio(TILE_ASPECT)
+                                        .longPressDraggableHandle(
+                                            enabled = tile.favorite,
+                                            interactionSource = interactions,
+                                            onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
+                                            onDragStopped = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                                arrange(ordered)
+                                            },
+                                        )
+                                        .moveActions(moves, index, ordered.lastIndex, enabled = tile.favorite) { to ->
+                                            arrange(ordered.moved(index, to))
+                                        },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -277,9 +377,9 @@ private fun ScreenPreviews(model: MoeViewModel, data: AppData, screen: Screen, c
 }
 
 @Composable
-private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Unit, onSettings: () -> Unit) {
+private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     val source = data.source(data.activeFeed(screen).sourceId)
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SegmentedListItem(
             colors = segmentColors(),
             onClick = onChooseSource,
@@ -345,43 +445,52 @@ private fun FailureCard(message: String, active: Boolean, onRetry: () -> Unit) {
     }
 }
 
+private fun LazyGridScope.wide(content: @Composable LazyGridItemScope.() -> Unit) {
+    item(span = { GridItemSpan(maxLineSpan) }, content = content)
+}
+
 @Composable
-private fun HistorySection(
-    history: List<Image>,
-    isFavorite: (Image) -> Boolean,
-    file: (Image) -> File,
-    onClear: () -> Unit,
-    onPreview: (Image) -> Unit,
-    onFavorite: (Image, Boolean) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(stringResource(R.string.history_title), Modifier.weight(1f))
-            if (history.isNotEmpty()) TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
+private fun GalleryHeader(gallery: Gallery, onSelect: (Gallery) -> Unit, hint: String?, onClear: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(
+            Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            Gallery.entries.forEachIndexed { index, option ->
+                ToggleButton(
+                    checked = option == gallery,
+                    onCheckedChange = { onSelect(option) },
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        Gallery.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                    modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                ) { Text(stringResource(option.label)) }
+            }
         }
-        if (history.isEmpty()) {
-            Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val gap = 8.dp
-                val columns = ((maxWidth + gap) / (148.dp + gap)).toInt().coerceAtLeast(2)
-                val width = (maxWidth - gap * (columns - 1) - columns.dp) / columns
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    history.forEachIndexed { index, image ->
-                        WallpaperThumbnail(
-                            image = image,
-                            file = file(image),
-                            label = image.label(index + 1, history.size),
-                            favorite = isFavorite(image),
-                            onOpen = { onPreview(image) },
-                            onFavoriteChange = { onFavorite(image, it) },
-                            modifier = Modifier.size(width, width / 0.7f),
-                        )
-                    }
-                }
+        if (hint != null || onClear != null) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    hint.orEmpty(),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (onClear != null) TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
             }
         }
     }
+}
+
+@Composable
+private fun GalleryEmpty(text: String) {
+    Text(
+        text,
+        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

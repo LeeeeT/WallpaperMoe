@@ -308,4 +308,8 @@
     <string name="studio_in_use_both">In use on the home and lock screens</string>
     <string name="action_hide_controls">Hide controls</string>
     <string name="action_show_controls">Show controls</string>
+    <plurals name="history_hint">
+        <item quantity="one">The last wallpaper</item>
+        <item quantity="other">The last %1$d wallpapers</item>
+    </plurals>
 </resources>
