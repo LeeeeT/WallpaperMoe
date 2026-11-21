@@ -100,12 +100,7 @@
     <string name="studio_empty">尚无来源。</string>
     <string name="summary_anything">不限</string>
     <string name="summary_wallhaven">%1$s · %2$s</string>
-    <string name="today_current_description">Wallpaper Moe 当前图片</string>
-    <string name="today_inactive">未启用</string>
-    <string name="today_needs_attention">需要处理</string>
     <string name="today_no_active_source">未选择来源</string>
-    <string name="today_not_ready">未就绪</string>
-    <string name="today_ready">已就绪</string>
     <string name="today_sampling">正在选择壁纸…</string>
     <string name="today_source_picker_detail">自动更换和手动更换都会使用该来源。</string>
     <string name="today_source_picker_title">选择当前来源</string>
@@ -167,8 +162,6 @@
     <string name="screen_home">主屏幕</string>
 
     <string name="screen_lock">锁屏</string>
-
-    <string name="status_waiting">正在等待 Wi‑Fi</string>
 
     <string name="picker_title_home">主屏幕的来源</string>
 

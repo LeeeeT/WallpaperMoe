@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,57 +14,65 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Image
@@ -70,7 +80,6 @@ import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Status
 import dev.leeeet.wallpapermoe.service.renderEffect
-import dev.leeeet.wallpapermoe.source.Failure
 import java.io.File
 
 private enum class PrimaryAction { CREATE_SOURCE, CHOOSE_SOURCE, ACTIVATE, CHANGE }
@@ -86,35 +95,57 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     val target = data.feedOwner(screen)
     val status = statuses[target] ?: Status.Idle
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val source = data.source(data.activeFeed(screen).sourceId)
+    val action = when {
+        data.sources.isEmpty() -> PrimaryAction.CREATE_SOURCE
+        source == null -> PrimaryAction.CHOOSE_SOURCE
+        !active -> PrimaryAction.ACTIVATE
+        else -> PrimaryAction.CHANGE
+    }
+    val onPrimary = {
+        when (action) {
+            PrimaryAction.CREATE_SOURCE -> select(Tab.STUDIO)
+            PrimaryAction.CHOOSE_SOURCE -> choosingSource = true
+            PrimaryAction.ACTIVATE -> activate(context, model)
+            PrimaryAction.CHANGE -> model.changeNow(target)
+        }
+    }
+    val changing = Screen.entries.filter { statuses[data.feedOwner(it)] == Status.Working }.toSet()
+    val working = action == PrimaryAction.CHANGE && status == Status.Working
 
     Scaffold(
         containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_today)) }, colors = pageBarColors(), scrollBehavior = scroll) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.nav_today)) },
+                actions = {
+                    IconButton(onClick = { open(Route.Favorites) }) {
+                        Icon(painterResource(R.drawable.ic_favorite), stringResource(R.string.favorites_title))
+                    }
+                },
+                colors = pageBarColors(),
+                scrollBehavior = scroll,
+            )
+        },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
                 modifier = Modifier.contentWidth().align(Alignment.TopCenter),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                item { ScreenSwitch(screen) { screen = it } }
+                item { ScreenPreviews(model, data, screen, changing) { screen = it } }
                 item {
-                    WallpaperCard(
-                        model = model,
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        PrimaryButton(action, !working, onPrimary)
+                    }
+                }
+                item {
+                    ScreenItems(
                         data = data,
                         screen = screen,
-                        status = status,
-                        active = active,
-                        onPrimary = { action ->
-                            when (action) {
-                                PrimaryAction.CREATE_SOURCE -> select(Tab.STUDIO)
-                                PrimaryAction.CHOOSE_SOURCE -> choosingSource = true
-                                PrimaryAction.ACTIVATE -> activate(context, model)
-                                PrimaryAction.CHANGE -> model.changeNow(target)
-                            }
-                        },
                         onChooseSource = { choosingSource = true },
                         onSettings = { open(Route.ScreenSettings(screen)) },
                     )
@@ -127,7 +158,6 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
                         history = data.history,
                         isFavorite = data::isFavorite,
                         file = model::file,
-                        onFavorites = { open(Route.Favorites) },
                         onClear = { clearing = true },
                         onPreview = { image ->
                             val ids = (data.shown.values.map { it.image } + data.history).map(Image::id).distinct()
@@ -163,92 +193,115 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
 }
 
 @Composable
-private fun ScreenSwitch(screen: Screen, onSelect: (Screen) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        Screen.entries.forEachIndexed { index, option ->
-            val checked = option == screen
-            FilledTonalToggleButton(
-                checked = checked,
-                onCheckedChange = { onSelect(option) },
-                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    Screen.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                icon = if (checked) {
-                    { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(ToggleButtonDefaults.IconSize)) }
-                } else {
-                    null
-                },
-            ) { Text(stringResource(option.label)) }
+private fun screenAspect(): Float {
+    val size = LocalWindowInfo.current.containerSize
+    return size.width.toFloat() / size.height
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WallpaperPreview(model: MoeViewModel, data: AppData, screen: Screen, changing: Boolean, modifier: Modifier = Modifier) {
+    val file = data.shown(screen)?.image?.let(model::file)
+    val appearance = data.appearance(screen)
+    val context = LocalPlatformContext.current
+    var shownKey by remember { mutableStateOf<String?>(null) }
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        if (file != null) {
+            val request = remember(file) {
+                ImageRequest.Builder(context).data(file).memoryCacheKey(file.path).placeholderMemoryCacheKey(shownKey).build()
+            }
+            AsyncImage(
+                model = request,
+                onSuccess = { shownKey = file.path },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { renderEffect = appearance.renderEffect(size.width.toInt())?.asComposeRenderEffect() },
+            )
+        }
+        if (changing) {
+            val description = stringResource(R.string.today_sampling)
+            ContainedLoadingIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = description })
         }
     }
 }
 
 @Composable
-private fun WallpaperCard(
-    model: MoeViewModel,
-    data: AppData,
-    screen: Screen,
-    status: Status,
-    active: Boolean,
-    onPrimary: (PrimaryAction) -> Unit,
-    onChooseSource: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    val source = data.source(data.activeFeed(screen).sourceId)
-    val current = data.shown(screen)?.image
-    val appearance = data.appearance(screen)
-    val action = when {
-        data.sources.isEmpty() -> PrimaryAction.CREATE_SOURCE
-        source == null -> PrimaryAction.CHOOSE_SOURCE
-        !active -> PrimaryAction.ACTIVATE
-        else -> PrimaryAction.CHANGE
-    }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        if (current != null) {
-            AsyncImage(
-                model = model.file(current),
-                contentDescription = stringResource(R.string.today_current_description),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp)
-                    .graphicsLayer { renderEffect = appearance.renderEffect(size.width.toInt())?.asComposeRenderEffect() },
-            )
-        }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(screen.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(source?.name ?: stringResource(R.string.today_no_active_source), style = MaterialTheme.typography.headlineSmall)
-                    if (source != null) {
+private fun ScreenPreviews(model: MoeViewModel, data: AppData, screen: Screen, changing: Set<Screen>, onSelect: (Screen) -> Unit) {
+    val aspect = screenAspect()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 16.dp
+        val width = minOf((maxWidth - gap) / 2, 320.dp * aspect)
+        Row(
+            Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+        ) {
+            listOf(Screen.LOCK, Screen.HOME).forEach { option ->
+                val selected = option == screen
+                val shape = MaterialTheme.shapes.large
+                Column(
+                    Modifier
+                        .width(width)
+                        .clip(shape)
+                        .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    WallpaperPreview(
+                        model,
+                        data,
+                        option,
+                        option in changing,
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(aspect)
+                            .clip(shape)
+                            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
+                    )
+                    Row(
+                        Modifier.heightIn(min = 32.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (selected) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
                         Text(
-                            stringResource(source.recipe.kind.label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            stringResource(option.label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                IconButton(onClick = onSettings) {
-                    Icon(painterResource(R.drawable.ic_tune), stringResource(R.string.screen_settings, stringResource(screen.label)))
-                }
-            }
-            StatusLine(status, source != null, active)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onPrimary(action) }, enabled = !(action == PrimaryAction.CHANGE && status == Status.Working)) {
-                    Icon(painterResource(action.icon), null, Modifier.size(ButtonDefaults.IconSize))
-                    Text(stringResource(action.label), Modifier.padding(start = ButtonDefaults.IconSpacing))
-                }
-                if (action == PrimaryAction.ACTIVATE || action == PrimaryAction.CHANGE) {
-                    OutlinedButton(onClick = onChooseSource) { Text(stringResource(R.string.action_choose_source)) }
-                }
             }
         }
+    }
+}
+
+@Composable
+private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Unit, onSettings: () -> Unit) {
+    val source = data.source(data.activeFeed(screen).sourceId)
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        SegmentedListItem(
+            onClick = onChooseSource,
+            shapes = segment(0, 2),
+            leadingContent = { Icon(painterResource(source?.recipe?.kind?.icon ?: R.drawable.ic_list), null) },
+            supportingContent = { Text(source?.name ?: stringResource(R.string.today_no_active_source)) },
+        ) { Text(stringResource(R.string.source_slot_title)) }
+        SegmentedListItem(
+            onClick = onSettings,
+            shapes = segment(1, 2),
+            leadingContent = { Icon(painterResource(R.drawable.ic_tune), null) },
+            supportingContent = { Text(stringResource(data.activeFeed(screen).frequency.label)) },
+        ) { Text(stringResource(R.string.screen_settings, stringResource(screen.label))) }
+    }
+}
+
+@Composable
+private fun PrimaryButton(action: PrimaryAction, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Icon(painterResource(action.icon), null, Modifier.size(ButtonDefaults.IconSize))
+        Text(stringResource(action.label), Modifier.padding(start = ButtonDefaults.IconSpacing))
     }
 }
 
@@ -268,28 +321,6 @@ private val PrimaryAction.label: Int
         PrimaryAction.ACTIVATE -> R.string.action_activate_wallpaper
         PrimaryAction.CHANGE -> R.string.action_change_now
     }
-
-@Composable
-private fun StatusLine(status: Status, hasSource: Boolean, active: Boolean) {
-    val label = stringResource(
-        when {
-            status == Status.Working -> R.string.today_sampling
-            status is Status.Failed && status.failure == Failure.Metered -> R.string.status_waiting
-            status is Status.Failed -> R.string.today_needs_attention
-            !hasSource -> R.string.today_not_ready
-            active -> R.string.today_ready
-            else -> R.string.today_inactive
-        },
-    )
-    Row(
-        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (status == Status.Working) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
 
 @Composable
 private fun FailureCard(message: String, active: Boolean, onRetry: () -> Unit) {
@@ -319,7 +350,6 @@ private fun HistorySection(
     history: List<Image>,
     isFavorite: (Image) -> Boolean,
     file: (Image) -> File,
-    onFavorites: () -> Unit,
     onClear: () -> Unit,
     onPreview: (Image) -> Unit,
     onFavorite: (Image, Boolean) -> Unit,
@@ -328,10 +358,6 @@ private fun HistorySection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionHeader(stringResource(R.string.history_title), Modifier.weight(1f))
             if (history.isNotEmpty()) TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
-            OutlinedButton(onClick = onFavorites) {
-                Icon(painterResource(R.drawable.ic_favorite), null, Modifier.size(ButtonDefaults.IconSize))
-                Text(stringResource(R.string.favorites_title), Modifier.padding(start = ButtonDefaults.IconSpacing))
-            }
         }
         if (history.isEmpty()) {
             Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -100,12 +100,7 @@
     <string name="studio_empty">No sources yet.</string>
     <string name="summary_anything">Anything</string>
     <string name="summary_wallhaven">%1$s · %2$s</string>
-    <string name="today_current_description">Current Wallpaper Moe image</string>
-    <string name="today_inactive">Not active</string>
-    <string name="today_needs_attention">Needs attention</string>
     <string name="today_no_active_source">None selected</string>
-    <string name="today_not_ready">Not ready</string>
-    <string name="today_ready">Ready</string>
     <string name="today_sampling">Choosing a wallpaper…</string>
     <string name="today_source_picker_detail">This is the source used for automatic and manual changes.</string>
     <string name="today_source_picker_title">Choose active source</string>
@@ -173,8 +168,6 @@
     <string name="screen_home">Home screen</string>
 
     <string name="screen_lock">Lock screen</string>
-
-    <string name="status_waiting">Waiting for Wi‑Fi</string>
 
     <string name="picker_title_home">Source for the home screen</string>
 

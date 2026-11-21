@@ -1,21 +1,25 @@
 package dev.leeeet.wallpapermoe.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuite
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -63,7 +67,7 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
         entry<Route.Studio>(metadata = listPane(placeholder)) { StudioScreen(model, data, open) }
         entry<Route.Settings>(metadata = tabRoot()) { SettingsScreen(model, data) }
         entry<Route.Favorites> { FavoritesScreen(model, open, back) }
-        entry<Route.Viewer> { ViewerScreen(it, model, data, back) }
+        entry<Route.Viewer>(metadata = fullScreen()) { ViewerScreen(it, model, data, back) }
         entry<Route.ScreenSettings> { ScreenPage(it.screen, model, data, back) }
         entry<Route.Editor>(metadata = detailPane()) { EditorScreen(it, model, data, open, back) }
     }
@@ -77,36 +81,35 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     val shown = entries.getValue(Tab.TODAY) + if (navigator.tab == Tab.TODAY) emptyList() else entries.getValue(navigator.tab)
 
     val suiteType = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
-    val bar = suiteType == NavigationSuiteType.ShortNavigationBarCompact || suiteType == NavigationSuiteType.ShortNavigationBarMedium
-    val visibleSuite = when {
-        navigator.current is Route.Viewer -> NavigationSuiteType.None
-        bar && !navigator.atTabRoot -> NavigationSuiteType.None
-        else -> suiteType
-    }
     val shift = shiftPixels(LocalDensity.current.density)
-
-    CompositionLocalProvider(LocalSnackbar provides snackbar) {
-        NavigationSuiteScaffold(
-            navigationSuiteType = visibleSuite,
-            containerColor = pageColor,
-            navigationItems = {
+    val suite = remember {
+        movableContentOf { type: NavigationSuiteType, current: Tab, onSelect: (Tab) -> Unit ->
+            NavigationSuite(type) {
                 for (tab in Tab.entries) {
-                    val selected = navigator.tab == tab
+                    val selected = current == tab
                     NavigationSuiteItem(
                         selected = selected,
-                        onClick = { navigator.select(tab) },
+                        onClick = { onSelect(tab) },
                         icon = { Icon(painterResource(tab.icon(selected)), null) },
                         label = { Text(stringResource(tab.label)) },
-                        navigationSuiteType = visibleSuite,
+                        navigationSuiteType = type,
                     )
                 }
-            },
-        ) {
+            }
+        }
+    }
+    val bar = @Composable { suite(suiteType, navigator.tab, select) }
+
+    CompositionLocalProvider(LocalSnackbar provides snackbar) {
+        SharedTransitionLayout(Modifier.background(pageColor)) {
+            val decorator = remember(suiteType, this) { NavigationSuiteSceneDecorator(suiteType, this, bar) }
             NavDisplay(
                 entries = shown,
                 sceneStrategies = listOf(
                     ListDetailSceneStrategy(window.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)),
                 ),
+                sceneDecoratorStrategies = listOf(decorator),
+                sharedTransitionScope = this,
                 onBack = back,
                 transitionSpec = { forward(shift) },
                 popTransitionSpec = { backward(shift) },

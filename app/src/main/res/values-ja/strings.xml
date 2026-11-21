@@ -100,12 +100,7 @@
     <string name="studio_empty">ソースはまだありません。</string>
     <string name="summary_anything">すべて</string>
     <string name="summary_wallhaven">%1$s · %2$s</string>
-    <string name="today_current_description">Wallpaper Moe の現在の画像</string>
-    <string name="today_inactive">無効</string>
-    <string name="today_needs_attention">確認が必要です</string>
     <string name="today_no_active_source">選択されていません</string>
-    <string name="today_not_ready">準備できていません</string>
-    <string name="today_ready">準備完了</string>
     <string name="today_sampling">壁紙を選んでいます…</string>
     <string name="today_source_picker_detail">自動変更と手動変更の両方でこのソースが使われます。</string>
     <string name="today_source_picker_title">アクティブなソースを選択</string>
@@ -167,8 +162,6 @@
     <string name="screen_home">ホーム画面</string>
 
     <string name="screen_lock">ロック画面</string>
-
-    <string name="status_waiting">Wi‑Fi を待っています</string>
 
     <string name="picker_title_home">ホーム画面のソース</string>
 
