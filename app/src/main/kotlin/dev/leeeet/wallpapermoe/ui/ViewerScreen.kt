@@ -2,31 +2,35 @@ package dev.leeeet.wallpapermoe.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,22 +44,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.leeeet.wallpapermoe.R
+import dev.leeeet.wallpapermoe.model.AppData
+import dev.leeeet.wallpapermoe.model.Image
+import dev.leeeet.wallpapermoe.model.Screen
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.ZoomLimit
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
-import dev.leeeet.wallpapermoe.model.AppData
-import dev.leeeet.wallpapermoe.model.Image
-import dev.leeeet.wallpapermoe.model.Screen
+
+private val Scrim = Color.Black.copy(alpha = 0.6f)
 
 @Composable
 fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: () -> Unit) {
@@ -68,18 +77,13 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
     LaunchedEffect(images) { hold.hold(images) }
     val pager = rememberPagerState(initialPage = route.index.coerceIn(images.indices)) { images.size }
     var chrome by rememberSaveable { mutableStateOf(true) }
+    val exploring = touchExploration()
+    val shown = chrome || exploring
     val image = images[pager.currentPage]
     val context = LocalContext.current
-    val view = LocalView.current
-    val window = LocalActivity.current?.window
-    val snackbar = LocalSnackbar.current
-
-    DisposableEffect(window) {
-        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
-        val light = bars?.isAppearanceLightStatusBars
-        bars?.isAppearanceLightStatusBars = false
-        onDispose { if (light != null) bars.isAppearanceLightStatusBars = light }
-    }
+    val hideLabel = stringResource(R.string.action_hide_controls)
+    val showLabel = stringResource(R.string.action_show_controls)
+    LightStatusBars(false)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(state = pager, key = { images[it].id }) { page ->
@@ -89,30 +93,58 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
                 state = rememberZoomableImageState(rememberZoomableState(UnlimitedZoom)),
                 onClick = { chrome = !chrome },
                 onDoubleClick = ToggleZoom,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().semantics {
+                    if (!exploring) {
+                        onClick(if (chrome) hideLabel else showLabel) {
+                            chrome = !chrome
+                            true
+                        }
+                    }
+                },
             )
         }
-        AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart)) {
-            ScrimIconButton(R.drawable.ic_close, stringResource(R.string.action_close), back, Modifier.statusBarsPadding().padding(12.dp))
+        AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = back) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+                },
+                actions = {
+                    IconButton(onClick = { context.startActivity(model.shareIntent(image)) }) {
+                        Icon(painterResource(R.drawable.ic_share), stringResource(R.string.action_share))
+                    }
+                    IconButton(onClick = { model.saveToGallery(image) }) {
+                        Icon(painterResource(R.drawable.ic_download), stringResource(R.string.action_save_to_gallery))
+                    }
+                    val favorite = data.isFavorite(image)
+                    IconToggleButton(
+                        checked = favorite,
+                        onCheckedChange = { checked ->
+                            val index = if (route.favorites) images.take(pager.currentPage).count(data::isFavorite) else 0
+                            model.setFavorite(image, checked, index)
+                        },
+                        colors = IconButtonDefaults.iconToggleButtonColors(contentColor = Color.White, checkedContentColor = Color.White),
+                    ) {
+                        Icon(
+                            painterResource(if (favorite) R.drawable.ic_favorite_fill else R.drawable.ic_favorite),
+                            stringResource(R.string.action_favorite),
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Scrim,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White,
+                ),
+            )
         }
-        AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopEnd)) {
-            Row(Modifier.statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScrimIconButton(R.drawable.ic_share, stringResource(R.string.action_share), { context.startActivity(model.shareIntent(image)) })
-                ScrimIconButton(R.drawable.ic_download, stringResource(R.string.action_save_to_gallery), { model.saveToGallery(image) })
-                FavoriteToggle(data.isFavorite(image), { favorite ->
-                    val index = if (route.favorites) images.take(pager.currentPage).count(data::isFavorite) else 0
-                    model.setFavorite(image, favorite, index)
-                })
-            }
-        }
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SnackbarHost(snackbar, Modifier.fillMaxWidth())
-            AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut()) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            SnackbarHost(LocalSnackbar.current)
+            AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut()) {
+                Column(
+                    Modifier.fillMaxWidth().background(Scrim).navigationBarsPadding().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Attribution(image) { link ->
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
@@ -128,32 +160,50 @@ fun ViewerScreen(route: Route.Viewer, model: MoeViewModel, data: AppData, back: 
 }
 
 @Composable
+private fun touchExploration(): Boolean {
+    val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+    var enabled by remember { mutableStateOf(manager.isTouchExplorationEnabled) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled = it }
+        manager.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return enabled
+}
+
+@Composable
+private fun LightStatusBars(light: Boolean) {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window
+    DisposableEffect(window, light) {
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = light
+        onDispose { if (previous != null) bars.isAppearanceLightStatusBars = previous }
+    }
+}
+
+@Composable
 private fun Attribution(image: Image, onOpen: (String) -> Unit) {
     val artist = image.artist
+    val artistUrl = image.artistUrl
     val source = image.pageUrl
-    if (artist == null && source == null && image.artistUrl == null) return
-    Surface(shape = MaterialTheme.shapes.large, color = Color.Black.copy(alpha = 0.72f), contentColor = Color.White) {
-        Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val artistLabel = artist?.let { stringResource(R.string.wallpaper_artist, it) }
-                ?: image.artistUrl?.let { stringResource(R.string.wallpaper_artist_unknown) }
-            if (artistLabel != null) {
-                val url = image.artistUrl
-                Text(
-                    artistLabel,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .then(if (url != null) Modifier.clickable { onOpen(url) } else Modifier)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (source != null) {
-                TextButton(onClick = { onOpen(source) }) {
-                    Text(stringResource(R.string.action_view_source), color = Color.White, maxLines = 1)
+    val artistLabel = artist?.let { stringResource(R.string.wallpaper_artist, it) }
+        ?: artistUrl?.let { stringResource(R.string.wallpaper_artist_unknown) }
+    if (artistLabel == null && source == null) return
+    val colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        if (artistLabel != null) {
+            if (artistUrl != null) {
+                TextButton(onClick = { onOpen(artistUrl) }, colors = colors) {
+                    Text(artistLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            } else {
+                Text(artistLabel, Modifier.align(Alignment.CenterVertically), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+        if (source != null) {
+            TextButton(onClick = { onOpen(source) }, colors = colors) { Text(stringResource(R.string.action_view_source)) }
         }
     }
 }
@@ -165,7 +215,6 @@ private fun ApplyButton(data: AppData, onApply: (Screen) -> Unit) {
         Button(
             onClick = { if (data.lock == null) onApply(Screen.HOME) else choosing = true },
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
         ) { Text(stringResource(R.string.action_set_wallpaper)) }
         DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
             for (screen in Screen.entries) {
@@ -188,4 +237,3 @@ private val UnlimitedZoom = ZoomSpec(maximum = ZoomLimit(Float.POSITIVE_INFINITY
 private val ToggleZoom = DoubleClickToZoomListener { state, centroid ->
     if (state.contentTransformation.scaleMetadata.userZoom > 1.01f) state.resetZoom() else state.zoomBy(DOUBLE_CLICK_ZOOM, centroid)
 }
-

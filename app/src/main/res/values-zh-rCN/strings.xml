@@ -296,4 +296,6 @@
     <string name="studio_in_use_home">正在用于主屏幕</string>
     <string name="studio_in_use_lock">正在用于锁屏</string>
     <string name="studio_in_use_both">正在用于主屏幕和锁屏</string>
+    <string name="action_hide_controls">隐藏控件</string>
+    <string name="action_show_controls">显示控件</string>
 </resources>

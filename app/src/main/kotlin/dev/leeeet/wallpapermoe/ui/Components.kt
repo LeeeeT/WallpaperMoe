@@ -353,19 +353,6 @@ fun SheetFailure(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-fun ScrimIconButton(@DrawableRes icon: Int, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.55f),
-        contentColor = Color.White,
-        modifier = modifier.size(48.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), contentDescription) }
-    }
-}
-
-@Composable
 fun FavoriteToggle(favorite: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     FilledTonalIconToggleButton(checked = favorite, onCheckedChange = onChange, modifier = modifier) {
         Icon(

@@ -313,4 +313,6 @@
     <string name="studio_in_use_home">In use on the home screen</string>
     <string name="studio_in_use_lock">In use on the lock screen</string>
     <string name="studio_in_use_both">In use on the home and lock screens</string>
+    <string name="action_hide_controls">Hide controls</string>
+    <string name="action_show_controls">Show controls</string>
 </resources>
