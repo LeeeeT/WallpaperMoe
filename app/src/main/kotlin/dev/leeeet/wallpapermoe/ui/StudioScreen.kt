@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -84,7 +84,7 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
                 shape = MaterialTheme.shapes.large,
             )
         },
-        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (order.isEmpty()) {

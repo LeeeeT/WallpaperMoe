@@ -4,7 +4,6 @@ import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +38,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -93,7 +92,7 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.nav_today)) })
         },
-        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             LazyColumn(
@@ -254,7 +253,7 @@ private fun Hero(
                 onPrimary = when (action) {
                     PrimaryAction.CREATE_SOURCE -> onCreateSource
                     PrimaryAction.CHOOSE_SOURCE -> onChooseSource
-                    PrimaryAction.ACTIVATE -> { -> activate(context) }
+                    PrimaryAction.ACTIVATE -> { -> activate(context, model) }
                     PrimaryAction.CHANGE -> onChange
                 },
                 onChooseSource = onChooseSource,
@@ -465,7 +464,7 @@ fun SourceSelectionSheet(data: AppData, screen: Screen, onSelect: (String) -> Un
     }
 }
 
-private fun activate(context: Context) {
+private fun activate(context: Context, model: MoeViewModel) {
     val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
         .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, MoeWallpaperService.component(context))
     try {
@@ -474,7 +473,7 @@ private fun activate(context: Context) {
         try {
             context.startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.activate_unavailable, Toast.LENGTH_LONG).show()
+            model.notify(R.string.activate_unavailable)
         }
     }
 }

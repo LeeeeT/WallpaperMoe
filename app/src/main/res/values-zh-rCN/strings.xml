@@ -296,4 +296,5 @@
     <string name="studio_use_lock">用于锁屏</string>
     <string name="studio_use_both">用于主屏幕和锁屏</string>
     <string name="activate_unavailable">此设备上没有壁纸选择器。</string>
+    <string name="studio_detail_placeholder">选择要编辑的来源。</string>
 </resources>

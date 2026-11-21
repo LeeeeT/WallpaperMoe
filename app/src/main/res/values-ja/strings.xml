@@ -296,4 +296,5 @@
     <string name="studio_use_lock">ロック画面で使う</string>
     <string name="studio_use_both">ホーム画面とロック画面で使う</string>
     <string name="activate_unavailable">この端末には壁紙の選択画面がありません。</string>
+    <string name="studio_detail_placeholder">編集するソースを選択してください。</string>
 </resources>

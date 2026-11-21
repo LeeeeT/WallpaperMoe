@@ -313,4 +313,5 @@
     <string name="studio_use_lock">Use on lock screen</string>
     <string name="studio_use_both">Use on home and lock screens</string>
     <string name="activate_unavailable">No wallpaper picker is available on this device.</string>
+    <string name="studio_detail_placeholder">Choose a source to edit it.</string>
 </resources>
