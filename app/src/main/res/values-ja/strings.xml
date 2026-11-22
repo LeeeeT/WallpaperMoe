@@ -263,6 +263,9 @@
     <string name="summary_top_list">%1$sをトップリストから</string>
     <string name="summary_most_viewed_first">%1$sを閲覧数順に</string>
     <string name="summary_most_favorited_first">%1$sをお気に入り数順に</string>
+    <plurals name="summary_kinds">
+        <item quantity="other">%1$d 種類</item>
+    </plurals>
     <plurals name="summary_wallpapers">
         <item quantity="other">%1$d 枚の壁紙</item>
     </plurals>

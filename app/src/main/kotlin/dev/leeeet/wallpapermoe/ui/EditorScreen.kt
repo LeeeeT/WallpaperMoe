@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,11 +29,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -256,7 +259,7 @@ private fun PickGroup(pick: Pick, onChange: (Pick) -> Unit) {
 }
 
 @Composable
-private fun ChipGroup(title: String, hint: Problem, context: EditorContext, vararg problems: Problem, content: @Composable () -> Unit) {
+private fun ChipGroup(title: String, hint: Problem, context: EditorContext, vararg problems: Problem, content: @Composable FlowRowScope.() -> Unit) {
     Column {
         SectionHeader(title, detail = stringResource(hint.label), error = problemText(context, *problems))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
@@ -264,16 +267,11 @@ private fun ChipGroup(title: String, hint: Problem, context: EditorContext, vara
 }
 
 @Composable
-private fun Toggle(label: Int, selected: Boolean, onClick: () -> Unit) {
+private fun Toggle(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(stringResource(label)) },
-        leadingIcon = if (selected) {
-            { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
-        } else {
-            null
-        },
+        label = { Text(label) },
     )
 }
 
@@ -291,19 +289,19 @@ private fun WallhavenEditor(recipe: Recipe.Wallhaven, context: EditorContext) {
         )
     }
     ChipGroup(stringResource(R.string.wallhaven_categories), Problem.WALLHAVEN_CATEGORY, context, Problem.WALLHAVEN_CATEGORY) {
-        Toggle(R.string.wallhaven_general, recipe.general) { update(recipe.copy(general = !recipe.general)) }
-        Toggle(R.string.wallhaven_anime, recipe.anime) { update(recipe.copy(anime = !recipe.anime)) }
-        Toggle(R.string.wallhaven_people, recipe.people) { update(recipe.copy(people = !recipe.people)) }
+        Toggle(stringResource(R.string.wallhaven_general), recipe.general) { update(recipe.copy(general = !recipe.general)) }
+        Toggle(stringResource(R.string.wallhaven_anime), recipe.anime) { update(recipe.copy(anime = !recipe.anime)) }
+        Toggle(stringResource(R.string.wallhaven_people), recipe.people) { update(recipe.copy(people = !recipe.people)) }
     }
     val purityHint = if (context.data.wallhavenKey.isBlank()) Problem.WALLHAVEN_KEY else Problem.WALLHAVEN_PURITY
     ChipGroup(stringResource(R.string.wallhaven_purity), purityHint, context, Problem.WALLHAVEN_PURITY, Problem.WALLHAVEN_KEY) {
-        Toggle(R.string.wallhaven_sfw, recipe.sfw) { update(recipe.copy(sfw = !recipe.sfw)) }
-        Toggle(R.string.wallhaven_sketchy, recipe.sketchy) { update(recipe.copy(sketchy = !recipe.sketchy)) }
-        Toggle(R.string.wallhaven_nsfw, recipe.nsfw) { update(recipe.copy(nsfw = !recipe.nsfw)) }
+        Toggle(stringResource(R.string.wallhaven_sfw), recipe.sfw) { update(recipe.copy(sfw = !recipe.sfw)) }
+        Toggle(stringResource(R.string.wallhaven_sketchy), recipe.sketchy) { update(recipe.copy(sketchy = !recipe.sketchy)) }
+        Toggle(stringResource(R.string.wallhaven_nsfw), recipe.nsfw) { update(recipe.copy(nsfw = !recipe.nsfw)) }
     }
     ChipGroup(stringResource(R.string.wallhaven_aspect_ratio), Problem.WALLHAVEN_ASPECT, context, Problem.WALLHAVEN_ASPECT) {
-        Toggle(R.string.wallhaven_portrait, recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
-        Toggle(R.string.wallhaven_landscape, recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+        Toggle(stringResource(R.string.wallhaven_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
+        Toggle(stringResource(R.string.wallhaven_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
     }
     ChoiceItem(
         title = stringResource(R.string.wallhaven_order),
@@ -356,31 +354,31 @@ private fun <T : Any> RemoteSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NekosBestEditor(recipe: Recipe.NekosBest, context: EditorContext) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val title = stringResource(R.string.nekos_best_categories_title)
-    PickerItem(
-        title = title,
-        value = recipe.categories.sorted().map { it.categoryLabel() }.ifEmpty { null }?.joinToString(),
-        error = problemText(context, Problem.NEKOS_BEST_CATEGORY),
-        onClick = { choosing = true },
-    )
-    PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
-    if (choosing) {
-        RemoteSheet(title, stringResource(R.string.categories_unavailable), context.model::categories, { choosing = false }) { categories ->
-            SheetList {
-                segmentedItems((categories + recipe.categories).distinct().sorted()) { category, shapes ->
-                    val selected = category in recipe.categories
-                    CheckItem(category.categoryLabel(), selected, shapes = shapes, onChange = {
-                        context.update(
-                            recipe.copy(categories = if (selected) recipe.categories - category else (recipe.categories + category).sorted()),
-                        )
-                    })
-                }
+    var attempt by remember { mutableIntStateOf(0) }
+    val loaded by produceState<Result<List<String>>?>(null, attempt) {
+        value = null
+        value = context.model.categories()?.let { Result.success(it) } ?: Result.failure(IllegalStateException())
+    }
+    val categories = (loaded?.getOrNull().orEmpty() + recipe.categories).distinct().sorted()
+    ChipGroup(stringResource(R.string.nekos_best_categories_title), Problem.NEKOS_BEST_CATEGORY, context, Problem.NEKOS_BEST_CATEGORY) {
+        categories.forEach { category ->
+            val selected = category in recipe.categories
+            Toggle(category.categoryLabel(), selected) {
+                context.update(recipe.copy(categories = if (selected) recipe.categories - category else (recipe.categories + category).sorted()))
             }
         }
+        if (loaded == null) LoadingIndicator(Modifier.size(FilterChipDefaults.Height).align(Alignment.CenterVertically))
     }
+    if (loaded?.isFailure == true) {
+        Column {
+            InlineError(stringResource(R.string.categories_unavailable))
+            TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.action_try_again)) }
+        }
+    }
+    PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
 }
 
 @Composable

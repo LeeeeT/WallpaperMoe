@@ -148,7 +148,7 @@ fun Source.summary(data: AppData): String = when (val recipe = recipe) {
         recipe.query.trim().ifEmpty { null }?.let { stringResource(R.string.summary_search, it) }
             ?: stringResource(R.string.summary_any_wallpaper),
     )
-    is Recipe.NekosBest -> stringResource(recipe.pick.summary, joined(recipe.categories.sorted().map { it.categoryLabel() }))
+    is Recipe.NekosBest -> stringResource(recipe.pick.summary, pluralStringResource(R.plurals.summary_kinds, recipe.categories.size, recipe.categories.size))
     is Recipe.Pandora -> joined(recipe.channels.map { it.name })
     is Recipe.Folder -> stringResource(recipe.pick.summary, recipe.label)
     is Recipe.Favorites -> stringResource(

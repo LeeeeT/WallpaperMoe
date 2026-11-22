@@ -277,6 +277,10 @@
     <string name="summary_top_list">%1$s, from the top list</string>
     <string name="summary_most_viewed_first">%1$s, most viewed first</string>
     <string name="summary_most_favorited_first">%1$s, most favorited first</string>
+    <plurals name="summary_kinds">
+        <item quantity="one">%1$d kind</item>
+        <item quantity="other">%1$d kinds</item>
+    </plurals>
     <plurals name="summary_wallpapers">
         <item quantity="one">%1$d wallpaper</item>
         <item quantity="other">%1$d wallpapers</item>

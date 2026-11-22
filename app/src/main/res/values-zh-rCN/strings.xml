@@ -263,6 +263,9 @@
     <string name="summary_top_list">从排行榜使用 %1$s</string>
     <string name="summary_most_viewed_first">按浏览量使用 %1$s</string>
     <string name="summary_most_favorited_first">按收藏数使用 %1$s</string>
+    <plurals name="summary_kinds">
+        <item quantity="other">%1$d 种</item>
+    </plurals>
     <plurals name="summary_wallpapers">
         <item quantity="other">%1$d 张壁纸</item>
     </plurals>
