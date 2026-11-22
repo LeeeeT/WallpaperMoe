@@ -26,6 +26,7 @@ private data class Backup(
     val lock: Feed? = null,
     val homeAppearance: Appearance = Appearance(),
     val lockAppearance: Appearance = Appearance(),
+    val parallax: Float = 0f,
     val unmeteredOnly: Boolean = false,
     val favorites: List<Image> = emptyList(),
 )
@@ -41,6 +42,7 @@ class Backups(private val context: Context, private val store: Store, private va
                 lock = data.lock,
                 homeAppearance = data.homeAppearance,
                 lockAppearance = data.lockAppearance,
+                parallax = data.parallax,
                 unmeteredOnly = data.unmeteredOnly,
                 favorites = favorites,
             )
@@ -85,6 +87,7 @@ class Backups(private val context: Context, private val store: Store, private va
                     lock = restored.lock,
                     homeAppearance = restored.homeAppearance,
                     lockAppearance = restored.lockAppearance,
+                    parallax = restored.parallax.coerceIn(AppData.PARALLAX),
                     unmeteredOnly = restored.unmeteredOnly,
                     wallhavenKey = data.wallhavenKey,
                     installId = data.installId,

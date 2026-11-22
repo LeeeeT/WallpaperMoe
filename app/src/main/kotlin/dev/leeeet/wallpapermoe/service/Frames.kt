@@ -18,16 +18,17 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class Frame(val bitmap: Bitmap, val swatch: Bitmap)
 
-suspend fun decodeFrame(file: File, width: Int, height: Int): Frame = withContext(Dispatchers.Default) {
+suspend fun decodeFrame(file: File, width: Int, height: Int, extra: Float, rtl: Boolean): Frame = withContext(Dispatchers.Default) {
     val source = ImageDecoder.createSource(file)
     val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        decoder.cover(info.size.width, info.size.height, width, height)
+        decoder.cover(info.size.width, info.size.height, width, height, extra, rtl)
         decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
     }
     val scale = min(1.0, sqrt(EXTRACTION_AREA.toDouble() / (width.toLong() * height)))
@@ -38,12 +39,19 @@ suspend fun decodeFrame(file: File, width: Int, height: Int): Frame = withContex
     Frame(bitmap, swatch)
 }
 
-private fun ImageDecoder.cover(sourceWidth: Int, sourceHeight: Int, width: Int, height: Int) {
-    val scale = min(1f, max(width.toFloat() / sourceWidth, height.toFloat() / sourceHeight))
+private fun ImageDecoder.cover(sourceWidth: Int, sourceHeight: Int, width: Int, height: Int, extra: Float = 0f, rtl: Boolean = false) {
+    val centeredWidth = width * (1f + 2f * extra)
+    val scale = min(1f, max(centeredWidth / sourceWidth, height.toFloat() / sourceHeight))
     val scaledWidth = max(1, ceil(sourceWidth * scale).toInt())
     val scaledHeight = max(1, ceil(sourceHeight * scale).toInt())
     setTargetSize(scaledWidth, scaledHeight)
-    crop = centerCrop(scaledWidth, scaledHeight, width, height)
+    val centered = centerCrop(scaledWidth, scaledHeight, centeredWidth.roundToInt(), height)
+    val hidden = (centered.width() * extra / (1f + 2f * extra)).roundToInt()
+    crop = if (rtl) {
+        Rect(centered.left, centered.top, centered.right - hidden, centered.bottom)
+    } else {
+        Rect(centered.left + hidden, centered.top, centered.right, centered.bottom)
+    }
 }
 
 fun centerCrop(sourceWidth: Int, sourceHeight: Int, width: Int, height: Int): Rect {

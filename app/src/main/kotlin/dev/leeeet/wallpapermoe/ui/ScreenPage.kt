@@ -20,6 +20,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +44,7 @@ import dev.leeeet.wallpapermoe.service.renderEffect
 import kotlin.math.roundToInt
 
 private const val MULTIPLIER_STEP = 0.1f
-private const val BLUR_STEP = 0.05f
+private const val PERCENT_STEP = 0.05f
 
 private fun Float.snappedTo(step: Float): Float {
     val perUnit = (1 / step).roundToInt()
@@ -101,6 +102,7 @@ fun ScreenPage(screen: Screen, model: MoeViewModel, data: AppData, back: () -> U
                     ) { stringResource(it.label) }
                 }
                 AppearanceSection(model, data, screen)
+                if (screen == Screen.HOME) ParallaxItem(model, data)
             }
         }
     }
@@ -165,14 +167,30 @@ private fun AppearanceSection(model: MoeViewModel, data: AppData, screen: Screen
                 valueLabel = percent(draft.blur),
                 value = draft.blur,
                 range = Appearance.BLUR,
-                onChange = { draft = draft.copy(blur = it.snappedTo(BLUR_STEP)) },
-                steps = Appearance.BLUR.steps(BLUR_STEP),
+                onChange = { draft = draft.copy(blur = it.snappedTo(PERCENT_STEP)) },
+                steps = Appearance.BLUR.steps(PERCENT_STEP),
                 stopIndicators = false,
                 shapes = segment(2, 3),
                 onChangeFinished = commit,
             )
         }
     }
+}
+
+@Composable
+private fun ParallaxItem(model: MoeViewModel, data: AppData) {
+    var draft by remember(data.parallax) { mutableFloatStateOf(data.parallax) }
+    SliderItem(
+        label = stringResource(R.string.settings_parallax),
+        valueLabel = percent(draft),
+        value = draft,
+        range = AppData.PARALLAX,
+        onChange = { draft = it.snappedTo(PERCENT_STEP) },
+        steps = AppData.PARALLAX.steps(PERCENT_STEP),
+        stopIndicators = false,
+        shapes = segment(0, 1),
+        onChangeFinished = { model.setParallax(draft) },
+    )
 }
 
 @Composable

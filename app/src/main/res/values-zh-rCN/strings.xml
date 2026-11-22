@@ -61,6 +61,7 @@
     <string name="selection_mode_title">选择方式</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_blur">模糊</string>
+    <string name="settings_parallax">视差效果</string>
     <string name="settings_brightness">亮度</string>
     <string name="settings_contrast">对比度</string>
     <string name="settings_how_often">更换频率</string>

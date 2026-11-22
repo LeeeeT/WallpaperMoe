@@ -8,16 +8,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.RenderNode
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.PowerManager
 import android.service.wallpaper.WallpaperService
+import android.util.LayoutDirection
 import android.util.Log
 import android.view.Choreographer
 import android.view.Display
@@ -90,16 +93,36 @@ class MoeWallpaperService : WallpaperService() {
 
     override fun onCreateEngine(): Engine = MoeEngine()
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        engines.forEach(MoeEngine::refresh)
+    }
+
     private fun displayDark(): Boolean = displays.getDisplay(Display.DEFAULT_DISPLAY)?.state in DARK_STATES
 
-    private data class Scene(val blob: String?, val appearance: Appearance)
+    private data class View(val blob: String, val extra: Float, val rtl: Boolean)
+
+    private data class Scene(val view: View?, val appearance: Appearance)
+
+    private data class Look(val blob: String?, val appearance: Appearance)
 
     private data class Input(
         val home: String?,
         val lock: String?,
         val homeAppearance: Appearance,
         val lockAppearance: Appearance,
-    )
+        val parallax: Float,
+    ) {
+        fun blob(screen: Screen): String? = when (screen) {
+            Screen.HOME -> home
+            Screen.LOCK -> lock
+        }
+
+        fun appearance(screen: Screen): Appearance = when (screen) {
+            Screen.HOME -> homeAppearance
+            Screen.LOCK -> lockAppearance
+        }
+    }
 
     private inner class MoeEngine : Engine() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -108,15 +131,17 @@ class MoeWallpaperService : WallpaperService() {
         private val back = RenderNode("back")
         private val front = RenderNode("front")
         private val bounds = Rect()
-        private val frames = HashMap<String, Frame>()
-        private val decoding = HashMap<String, Job>()
-        private val failed = HashSet<String>()
+        private val area = RectF()
+        private val frames = HashMap<View, Frame>()
+        private val decoding = HashMap<View, Job>()
+        private val failed = HashSet<View>()
         private val tick = Choreographer.FrameCallback { draw() }
         private val watch = Choreographer.FrameCallback { lock(keyguard.isKeyguardLocked, animate = true) }
 
         private var input: Input? = null
         private var latest: Input? = null
-        private var upcoming: Set<String> = emptySet()
+        private var upcoming: Map<Screen, String> = emptyMap()
+        private var offset: Float? = null
         private var automatic = false
         private var locked = keyguard.isKeyguardLocked
         private var ready = false
@@ -124,8 +149,8 @@ class MoeWallpaperService : WallpaperService() {
         private var to: Scene? = null
         private var startedAt = 0L
         private var duration = 0L
-        private val palettes = HashMap<Scene, WallpaperColors>()
-        private val painting = HashMap<Scene, Job>()
+        private val palettes = HashMap<Look, WallpaperColors>()
+        private val painting = HashMap<Look, Job>()
         private var colors: WallpaperColors? = null
 
         private val screen: Screen
@@ -134,6 +159,13 @@ class MoeWallpaperService : WallpaperService() {
                 wallpaperFlags and WallpaperManager.FLAG_LOCK == 0 -> Screen.HOME
                 locked && !isPreview -> Screen.LOCK
                 else -> Screen.HOME
+            }
+
+        private val screens: Set<Screen>
+            get() = when {
+                wallpaperFlags and WallpaperManager.FLAG_SYSTEM == 0 -> setOf(Screen.LOCK)
+                wallpaperFlags and WallpaperManager.FLAG_LOCK == 0 || isPreview -> setOf(Screen.HOME)
+                else -> setOf(Screen.HOME, Screen.LOCK)
             }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
@@ -148,6 +180,7 @@ class MoeWallpaperService : WallpaperService() {
                             data.shown(Screen.LOCK)?.image?.blob,
                             data.homeAppearance,
                             data.lockAppearance,
+                            data.parallax,
                         )
                     }
                     .distinctUntilChanged()
@@ -159,12 +192,12 @@ class MoeWallpaperService : WallpaperService() {
             }
             scope.launch {
                 graph.store.data.filterNotNull()
-                    .map { data -> data.next.values.mapTo(HashSet()) { it.blob } }
+                    .map { data -> Screen.entries.mapNotNull { screen -> data.next[data.feedOwner(screen)]?.let { screen to it.blob } }.toMap() }
                     .distinctUntilChanged()
                     .collect {
                         upcoming = it
-                        if (ready) it.forEach(::decode)
-                        it.forEach(::paint)
+                        if (ready) prepared().forEach(::decode)
+                        it.values.forEach(::paint)
                     }
             }
         }
@@ -217,6 +250,13 @@ class MoeWallpaperService : WallpaperService() {
 
         override fun onWallpaperFlagsChanged(which: Int) = retarget(animate = false)
 
+        override fun onOffsetsChanged(xOffset: Float, yOffset: Float, xOffsetStep: Float, yOffsetStep: Float, xPixelOffset: Int, yPixelOffset: Int) {
+            offset = xOffset.coerceIn(0f, 1f)
+            if ((to?.view?.extra ?: 0f) == 0f) return
+            choreographer.removeFrameCallback(tick)
+            choreographer.postFrameCallback(tick)
+        }
+
         override fun onComputeColors(): WallpaperColors? = colors
 
         fun lock(locked: Boolean, animate: Boolean) {
@@ -232,15 +272,29 @@ class MoeWallpaperService : WallpaperService() {
             retarget(animate)
         }
 
+        private fun extra(screen: Screen, input: Input): Float = if (screen == Screen.HOME) input.parallax else 0f
+
+        private fun view(blob: String, extra: Float): View =
+            View(blob, extra, extra > 0f && resources.configuration.layoutDirection == LayoutDirection.RTL)
+
+        private fun view(screen: Screen, input: Input): View? = input.blob(screen)?.let { view(it, extra(screen, input)) }
+
+        private fun wanted(input: Input): Set<View> = screens.mapNotNullTo(HashSet()) { view(it, input) }
+
+        private fun prepared(): Set<View> {
+            val input = latest ?: input ?: return emptySet()
+            return screens.mapNotNullTo(HashSet()) { screen -> upcoming[screen]?.let { view(it, extra(screen, input)) } }
+        }
+
         private fun adopt() {
-            if (ready) upcoming.forEach(::decode)
+            if (ready) prepared().forEach(::decode)
             val next = latest ?: return
             if (next == input || !ready) return
-            val blobs = setOfNotNull(next.home, next.lock)
-            blobs.forEach(::decode)
+            val views = wanted(next)
+            views.forEach(::decode)
             if (input != null && automatic) {
                 if (isVisible && !displayDark()) return
-                if (!blobs.all { it in frames || it in failed }) return
+                if (!views.all { it in frames || it in failed }) return
             }
             input = next
         }
@@ -248,18 +302,15 @@ class MoeWallpaperService : WallpaperService() {
         private fun retarget(animate: Boolean) {
             val input = input ?: return
             if (!ready) return
-            for (blob in setOfNotNull(input.home, input.lock)) decode(blob)
+            wanted(input).forEach(::decode)
             updateColors()
-            val target = when (screen) {
-                Screen.HOME -> Scene(input.home, input.homeAppearance)
-                Screen.LOCK -> Scene(input.lock, input.lockAppearance)
-            }
-            if (target.blob != null && target.blob !in frames && target.blob !in failed) return
+            val target = Scene(view(screen, input), input.appearance(screen))
+            if (target.view != null && target.view !in frames && target.view !in failed) return
             if (target == to) return
             val current = to
             from = current
             to = target
-            val swap = current != null && current.blob != target.blob
+            val swap = current != null && current.view != target.view
             duration = when {
                 current == null || !isVisible || !power.isInteractive -> 0
                 swap || animate -> TRANSITION_MS
@@ -269,30 +320,30 @@ class MoeWallpaperService : WallpaperService() {
             draw()
         }
 
-        private fun decode(blob: String) {
-            if (blob in frames || blob in failed || decoding[blob]?.isActive == true) return
+        private fun decode(view: View) {
+            if (view in frames || view in failed || decoding[view]?.isActive == true) return
             val width = bounds.width()
             val height = bounds.height()
-            decoding[blob] = scope.launch {
+            decoding[view] = scope.launch {
                 val frame = try {
-                    decodeFrame(graph.blobs.file(blob), width, height)
+                    decodeFrame(graph.blobs.file(view.blob), width, height, view.extra, view.rtl)
                 } catch (e: java.io.IOException) {
                     Log.w(TAG, "The wallpaper image cannot be decoded", e)
-                    failed += blob
-                    decoding -= blob
+                    failed += view
+                    decoding -= view
                     refresh()
                     return@launch
                 }
-                frames[blob] = frame
-                decoding -= blob
-                paint(blob)
+                frames[view] = frame
+                decoding -= view
+                paint(view.blob)
                 refresh(animate = true)
             }
         }
 
         private fun updateColors() {
             val input = input ?: return
-            val key = Scene(colorBlob(input), colorAppearance(input))
+            val key = Look(colorBlob(input), colorAppearance(input))
             val palette = palettes[key] ?: return paint(key)
             if (palette == colors) return
             val changed = colors != null
@@ -303,11 +354,11 @@ class MoeWallpaperService : WallpaperService() {
 
         private fun paint(blob: String) {
             val source = latest ?: input ?: return
-            paint(Scene(blob, colorAppearance(source)))
+            paint(Look(blob, colorAppearance(source)))
         }
 
-        private fun paint(key: Scene) {
-            val frame = frames[key.blob] ?: return
+        private fun paint(key: Look) {
+            val frame = frames.entries.firstOrNull { it.key.blob == key.blob }?.value ?: return
             if (key in palettes || painting[key]?.isActive == true) return
             painting[key] = scope.launch {
                 palettes[key] = frame.colors(key.appearance)
@@ -352,20 +403,23 @@ class MoeWallpaperService : WallpaperService() {
             canvas.drawColor(PLACEHOLDER)
             val start = from
             when {
-                start == null || fraction >= 1f || start == target -> layer(canvas, front, target.blob, target.appearance, 1f)
-                start.blob == target.blob ->
-                    layer(canvas, front, target.blob, start.appearance.mix(target.appearance, fraction), 1f)
+                start == null || fraction >= 1f || start == target -> layer(canvas, front, target.view, target.appearance, 1f)
+                start.view == target.view ->
+                    layer(canvas, front, target.view, start.appearance.mix(target.appearance, fraction), 1f)
                 else -> {
-                    layer(canvas, back, start.blob, start.appearance, 1f)
-                    layer(canvas, front, target.blob, target.appearance, fraction)
+                    layer(canvas, back, start.view, start.appearance, 1f)
+                    layer(canvas, front, target.view, target.appearance, fraction)
                 }
             }
         }
 
-        private fun layer(canvas: Canvas, node: RenderNode, blob: String?, appearance: Appearance, alpha: Float) {
-            val frame = frames[blob] ?: return
+        private fun layer(canvas: Canvas, node: RenderNode, view: View?, appearance: Appearance, alpha: Float) {
+            val frame = view?.let(frames::get) ?: return
+            val width = bounds.width() * (1f + view.extra)
+            val left = bounds.width() * view.extra * (offset ?: if (view.rtl) 1f else 0f)
+            area.set(-left, 0f, width - left, bounds.height().toFloat())
             node.setPosition(bounds)
-            node.beginRecording().drawBitmap(frame.bitmap, null, bounds, paint)
+            node.beginRecording().drawBitmap(frame.bitmap, null, area, paint)
             node.endRecording()
             node.setRenderEffect(appearance.renderEffect(bounds.width()))
             node.alpha = alpha
@@ -374,12 +428,13 @@ class MoeWallpaperService : WallpaperService() {
 
         private fun prune() {
             val input = input ?: return
-            val needed = setOfNotNull(input.home, input.lock, latest?.home, latest?.lock, to?.blob) + upcoming
+            val needed = wanted(input) + latest?.let(::wanted).orEmpty() + setOfNotNull(to?.view) + prepared()
             val unused = frames.keys - needed
             if (unused.isEmpty()) return
             back.discardDisplayList()
             unused.forEach { frames.remove(it)?.let(::recycle) }
-            palettes.keys.retainAll { it.blob in frames }
+            val blobs = frames.keys.mapTo(HashSet(), View::blob)
+            palettes.keys.retainAll { it.blob in blobs }
         }
 
         private fun recycle(frame: Frame) {

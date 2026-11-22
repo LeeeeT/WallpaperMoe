@@ -53,10 +53,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -79,6 +81,7 @@ import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Status
 import dev.leeeet.wallpapermoe.service.renderEffect
 import java.io.File
+import kotlin.math.max
 
 private enum class PrimaryAction { CREATE_SOURCE, CHOOSE_SOURCE, ACTIVATE, CHANGE }
 
@@ -199,6 +202,7 @@ private fun screenAspect(): Float {
 private fun WallpaperPreview(model: MoeViewModel, data: AppData, screen: Screen, changing: Boolean, modifier: Modifier = Modifier) {
     val file = data.shown(screen)?.image?.let(model::file)
     val appearance = data.appearance(screen)
+    val span = if (screen == Screen.HOME) 1f + 2f * data.parallax else 1f
     val context = LocalPlatformContext.current
     var shownKey by remember { mutableStateOf<String?>(null) }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
@@ -210,7 +214,7 @@ private fun WallpaperPreview(model: MoeViewModel, data: AppData, screen: Screen,
                 model = request,
                 onSuccess = { shownKey = file.path },
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = remember(span) { SpanCrop(span) },
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer { renderEffect = appearance.renderEffect(size.width.toInt())?.asComposeRenderEffect() },
@@ -220,6 +224,13 @@ private fun WallpaperPreview(model: MoeViewModel, data: AppData, screen: Screen,
             val description = stringResource(R.string.today_sampling)
             ContainedLoadingIndicator(Modifier.align(Alignment.Center).semantics { contentDescription = description })
         }
+    }
+}
+
+private class SpanCrop(private val span: Float) : ContentScale {
+    override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor {
+        val scale = max(dstSize.width * span / srcSize.width, dstSize.height / srcSize.height)
+        return ScaleFactor(scale, scale)
     }
 }
 

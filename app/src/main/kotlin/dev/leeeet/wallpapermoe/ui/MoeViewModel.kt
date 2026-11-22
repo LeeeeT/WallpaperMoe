@@ -105,6 +105,8 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAppearance(screen: Screen, appearance: Appearance) = edit { it.withAppearance(screen, appearance) }
 
+    fun setParallax(parallax: Float) = edit { it.copy(parallax = parallax.coerceIn(AppData.PARALLAX)) }
+
     fun setLockSeparate(separate: Boolean) = edit { it.withFeed(Screen.LOCK, if (separate) it.lock ?: it.home else null) }
 
     fun setUnmeteredOnly(enabled: Boolean) = edit { it.copy(unmeteredOnly = enabled) }

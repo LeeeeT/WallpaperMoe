@@ -62,6 +62,7 @@ data class AppData(
     val lock: Feed? = null,
     val homeAppearance: Appearance = Appearance(),
     val lockAppearance: Appearance = Appearance(),
+    val parallax: Float = 0f,
     val unmeteredOnly: Boolean = false,
     val wallhavenKey: String = "",
     val installId: String = "",
@@ -97,6 +98,10 @@ data class AppData(
     fun state(sourceId: String): SourceState = states[sourceId] ?: SourceState()
 
     val feeds: List<Screen> get() = if (lock == null) listOf(Screen.HOME) else listOf(Screen.HOME, Screen.LOCK)
+
+    companion object {
+        val PARALLAX = 0f..1f
+    }
 }
 
 const val HISTORY_LIMIT = 20

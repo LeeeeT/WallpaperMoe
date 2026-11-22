@@ -61,6 +61,7 @@
     <string name="selection_mode_title">選び方</string>
     <string name="settings_appearance">表示</string>
     <string name="settings_blur">ぼかし</string>
+    <string name="settings_parallax">視差効果</string>
     <string name="settings_brightness">明るさ</string>
     <string name="settings_contrast">コントラスト</string>
     <string name="settings_how_often">変更の頻度</string>
