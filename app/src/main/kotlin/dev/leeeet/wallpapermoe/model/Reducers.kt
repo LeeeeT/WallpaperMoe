@@ -24,7 +24,7 @@ fun AppData.normalized(): AppData {
 }
 
 fun AppData.withSource(draft: Source): AppData {
-    val source = draft.copy(name = draft.name.trim().ifEmpty { sources.generatedName(draft.recipe.kind) })
+    val source = draft.copy(name = draft.name.trim())
     val existing = source(source.id)
     val next = if (existing == null) sources + source else sources.map { if (it.id == source.id) source else it }
     val stale = if (existing == null || existing.recipe == source.recipe) {
@@ -110,5 +110,6 @@ fun AppData.due(screen: Screen, now: Long): Boolean {
     val feed = feed(screen) ?: return false
     if (feed.sourceId == null) return false
     val last = shown[screen]?.changedAt ?: return true
-    return now < last || now - last >= feed.frequency.minutes * 60_000
+    val minutes = feed.frequency.minutes ?: return false
+    return now < last || now - last >= minutes * 60_000
 }

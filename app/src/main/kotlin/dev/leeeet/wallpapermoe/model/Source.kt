@@ -126,9 +126,6 @@ fun Kind.newRecipe(): Recipe = when (this) {
     Kind.COMBINE -> Recipe.Combine()
 }
 
-val Kind.slug: String
-    get() = name.lowercase().replace('_', '-')
-
 val Recipe.inputs: List<String>
     get() = when (this) {
         is Recipe.KeepReady -> listOfNotNull(sourceId)
@@ -180,9 +177,9 @@ fun List<Source>.closure(roots: Collection<String>): List<Source> {
     return seen.map(byId::getValue)
 }
 
-fun List<Source>.generatedName(kind: Kind): String {
+fun List<Source>.generatedName(base: String): String {
     val taken = mapTo(HashSet(), Source::name)
-    return generateSequence(1) { it + 1 }.map { "${kind.slug}-$it" }.first { it !in taken }
+    return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first { it !in taken }
 }
 
 enum class Problem {

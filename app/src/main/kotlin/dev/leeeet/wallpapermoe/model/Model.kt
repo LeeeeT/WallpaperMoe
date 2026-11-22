@@ -25,11 +25,12 @@ data class Image(
 )
 
 @Serializable
-enum class Frequency(val minutes: Long) {
+enum class Frequency(val minutes: Long?) {
     EVERY_SCREEN_OFF(0),
     HOURLY(60),
     SIX_HOURS(360),
     DAILY(1440),
+    NEVER(null),
 }
 
 @Serializable

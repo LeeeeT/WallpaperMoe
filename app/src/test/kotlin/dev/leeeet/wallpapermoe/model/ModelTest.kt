@@ -16,11 +16,11 @@ class ModelTest {
     private val data = AppData(sources = listOf(wallhaven, ready, mix), home = Feed("c"))
 
     @Test
-    fun `a blank name becomes a generated name`() {
-        val saved = data.withSource(Source("n", " ", Recipe.Wallhaven()))
-        assertEquals("wallhaven-1", saved.source("n")?.name)
-        val second = saved.withSource(Source("m", "", Recipe.Wallhaven()))
-        assertEquals("wallhaven-2", second.source("m")?.name)
+    fun `a generated name counts up from the base name`() {
+        assertEquals("Wallhaven", data.sources.generatedName("Wallhaven"))
+        val saved = data.withSource(Source("n", " Wallhaven ", Recipe.Wallhaven()))
+        assertEquals("Wallhaven", saved.source("n")?.name)
+        assertEquals("Wallhaven 2", saved.sources.generatedName("Wallhaven"))
     }
 
     @Test
@@ -166,6 +166,15 @@ class ModelTest {
         assertTrue(shown.due(Screen.HOME, 500_000))
         assertFalse(shown.due(Screen.LOCK, Long.MAX_VALUE))
         assertFalse(data.copy(home = Feed()).due(Screen.HOME, 0))
+    }
+
+    @Test
+    fun `a feed that never changes is due only before its first wallpaper`() {
+        val never = data.copy(home = Feed("c", Frequency.NEVER))
+        assertTrue(never.due(Screen.HOME, 0))
+        val shown = never.showing(Screen.HOME, image("a"), 1_000_000)
+        assertFalse(shown.due(Screen.HOME, Long.MAX_VALUE))
+        assertFalse(shown.due(Screen.HOME, 0))
     }
 
     @Test

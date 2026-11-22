@@ -4,11 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuite
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -85,7 +86,15 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     val shift = shiftPixels(LocalDensity.current.density)
     val suite = remember {
         movableContentOf { type: NavigationSuiteType, current: Tab, onSelect: (Tab) -> Unit ->
-            NavigationSuite(type) {
+            NavigationSuite(
+                navigationSuiteType = type,
+                colors = NavigationSuiteDefaults.colors(
+                    shortNavigationBarContainerColor = pageColor,
+                    wideNavigationRailColors = WideNavigationRailDefaults.colors(containerColor = pageColor),
+                    navigationBarContainerColor = pageColor,
+                    navigationRailContainerColor = pageColor,
+                ),
+            ) {
                 for (tab in Tab.entries) {
                     val selected = current == tab
                     NavigationSuiteItem(
@@ -102,7 +111,7 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     val bar = @Composable { suite(suiteType, navigator.tab, select) }
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
-        SharedTransitionLayout(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        SharedTransitionLayout(Modifier.background(pageColor)) {
             val decorator = remember(suiteType, this) { NavigationSuiteSceneDecorator(suiteType, this, bar) }
             NavDisplay(
                 entries = shown,

@@ -3,28 +3,31 @@ package dev.leeeet.wallpapermoe.ui
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -39,16 +42,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Kind
 import dev.leeeet.wallpapermoe.model.Placement
 import dev.leeeet.wallpapermoe.model.Source
-import sh.calvin.reorderable.ReorderableCollectionItemScope
+import dev.leeeet.wallpapermoe.model.users
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -57,13 +58,14 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     var order by remember(data.sources) { mutableStateOf(data.sources) }
+    val inUse = data.inUse().mapNotNull { (id, label) -> order.firstOrNull { it.id == id }?.let { it to label } }
+    val movable = order.filter { source -> inUse.none { it.first.id == source.id } }
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(listState) { from, to ->
-        val fromIndex = order.indexOfFirst { it.id == from.key }
-        val toIndex = order.indexOfFirst { it.id == to.key }
-        if (fromIndex >= 0 && toIndex >= 0) {
-            order = order.moved(fromIndex, toIndex)
+        val moved = order.movedTo(from.key, to.key)
+        if (moved != null) {
+            order = moved
             haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
         }
     }
@@ -71,8 +73,15 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
+        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_studio)) }, scrollBehavior = scroll) },
+        topBar = {
+            TopAppBar(
+                colors = pageBarColors(),
+                title = { Text(stringResource(R.string.nav_studio)) },
+                scrollBehavior = scroll,
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
@@ -92,26 +101,41 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
-                    item {
-                        Text(
-                            pluralStringResource(R.plurals.source_library_count, order.size, order.size),
-                            Modifier.padding(bottom = 8.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    itemsIndexed(order, key = { _, source -> source.id }) { index, source ->
-                        ReorderableItem(reorder, key = source.id) {
+                    if (inUse.isNotEmpty()) {
+                        item(key = GROUP_IN_USE) { SectionHeader(stringResource(R.string.studio_group_in_use), Modifier.animateItem()) }
+                        itemsIndexed(inUse, key = { _, (source, _) -> source.id }) { index, (source, label) ->
                             StudioItem(
                                 source = source,
                                 data = data,
-                                index = index,
-                                count = order.size,
+                                overline = stringResource(label),
+                                shapes = segment(index, inUse.size),
+                                modifier = Modifier.animateItem(),
                                 onOpen = { open(Route.Editor(source.id, source.recipe.kind)) },
                                 onPlace = { model.place(source.id, it) },
                                 onDelete = { deleting = source.id },
-                                onMove = { target -> commit(order.moved(index, target)) },
-                                onDragStopped = { commit(order) },
+                            )
+                        }
+                        if (movable.isNotEmpty()) {
+                            item(key = GROUP_OTHER) { SectionHeader(stringResource(R.string.studio_group_other), Modifier.animateItem()) }
+                        }
+                    }
+                    itemsIndexed(movable, key = { _, source -> source.id }) { index, source ->
+                        ReorderableItem(reorder, key = source.id) {
+                            val interactions = remember { MutableInteractionSource() }
+                            StudioItem(
+                                source = source,
+                                data = data,
+                                shapes = segment(index, movable.size),
+                                interactionSource = interactions,
+                                modifier = Modifier.moveActions(moveLabels(), index, movable.size - 1) { target ->
+                                    order.movedTo(source.id, movable[target].id)?.let(commit)
+                                },
+                                handle = {
+                                    DragHandle(listState, source.id, movable.map(Source::id), interactions, onDragStopped = { commit(order) })
+                                },
+                                onOpen = { open(Route.Editor(source.id, source.recipe.kind)) },
+                                onPlace = { model.place(source.id, it) },
+                                onDelete = { deleting = source.id },
                             )
                         }
                     }
@@ -135,98 +159,92 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
     }
 }
 
+private const val GROUP_IN_USE = "group:in-use"
+private const val GROUP_OTHER = "group:other"
+
+private fun List<Source>.movedTo(fromId: Any, toId: Any): List<Source>? {
+    val from = indexOfFirst { it.id == fromId }
+    val to = indexOfFirst { it.id == toId }
+    return if (from >= 0 && to >= 0) moved(from, to) else null
+}
+
 @Composable
-private fun ReorderableCollectionItemScope.StudioItem(
+private fun StudioItem(
     source: Source,
     data: AppData,
-    index: Int,
-    count: Int,
+    shapes: ListItemShapes,
     onOpen: () -> Unit,
     onPlace: (Placement) -> Unit,
     onDelete: () -> Unit,
-    onMove: (Int) -> Unit,
-    onDragStopped: () -> Unit,
+    modifier: Modifier = Modifier,
+    overline: String? = null,
+    interactionSource: MutableInteractionSource? = null,
+    handle: (@Composable () -> Unit)? = null,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val interactions = remember { MutableInteractionSource() }
-    val usage = data.usage(source.id)
     SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
         colors = segmentColors(),
         onClick = onOpen,
-        shapes = segment(index, count),
-        interactionSource = interactions,
-        modifier = Modifier.moveActions(moveLabels(), index, count - 1, onMove),
-        leadingContent = { SourceGlyph(source.recipe.kind) },
-        supportingContent = {
-            Column {
-                Text(stringResource(R.string.summary_pair, stringResource(source.recipe.kind.label), source.summary(data)))
-                if (usage != null) Text(stringResource(usage), color = MaterialTheme.colorScheme.primary)
-            }
-        },
+        shapes = shapes,
+        interactionSource = interactionSource,
+        modifier = modifier,
+        leadingContent = { KindIcon(source.recipe.kind, stringResource(source.recipe.kind.label)) },
+        overlineContent = overline?.let { { Text(it) } },
+        supportingContent = { Text(source.summary(data)) },
         trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(R.drawable.ic_drag_handle),
-                    null,
-                    Modifier
-                        .draggableHandle(
-                            interactionSource = interactions,
-                            onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-                            onDragStopped = {
-                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                onDragStopped()
-                            },
-                        )
-                        .clearAndSetSemantics {}
-                        .padding(12.dp),
-                )
+            Row(Modifier.iconBounds(), verticalAlignment = Alignment.CenterVertically) {
+                handle?.invoke()
                 SourceMenu(source.name, onPlace, onDelete)
             }
         },
     ) { Text(source.name) }
 }
 
-private fun AppData.usage(sourceId: String): Int? {
-    val home = home.sourceId == sourceId
-    val lockScreen = (lock ?: this.home).sourceId == sourceId
-    return when {
-        home && lockScreen -> R.string.studio_in_use_both
-        home -> R.string.studio_in_use_home
-        lockScreen -> R.string.studio_in_use_lock
-        else -> null
+private fun AppData.inUse(): List<Pair<String, Int>> {
+    val homeId = home.sourceId
+    val lockId = (lock ?: home).sourceId
+    return if (homeId == lockId) {
+        listOfNotNull(homeId?.let { it to R.string.screens_both })
+    } else {
+        listOfNotNull(lockId?.let { it to R.string.screen_lock }, homeId?.let { it to R.string.screen_home })
     }
 }
 
 @Composable
 private fun SourceMenu(name: String, onPlace: (Placement) -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val placements = listOf(
+        Placement.HOME to R.string.studio_use_home,
+        Placement.LOCK to R.string.studio_use_lock,
+        Placement.BOTH to R.string.studio_use_both,
+    )
     Box {
-        IconButton(onClick = { open = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_more_named, name))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for ((placement, label) in listOf(
-                Placement.HOME to R.string.studio_use_home,
-                Placement.LOCK to R.string.studio_use_lock,
-                Placement.BOTH to R.string.studio_use_both,
-            )) {
+        IconAction(R.drawable.ic_more_vert, stringResource(R.string.action_more_named, name), onClick = { open = true })
+        DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                placements.forEachIndexed { index, (placement, label) ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(label)) },
+                        shape = MenuDefaults.itemShape(index, placements.size).shape,
+                        onClick = {
+                            open = false
+                            onPlace(placement)
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
+                    text = { Text(stringResource(R.string.action_delete)) },
+                    shape = MenuDefaults.itemShape(0, 1).shape,
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(MenuDefaults.LeadingIconSize)) },
                     onClick = {
                         open = false
-                        onPlace(placement)
+                        onDelete()
                     },
                 )
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_delete)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
-                onClick = {
-                    open = false
-                    onDelete()
-                },
-            )
         }
     }
 }
@@ -245,9 +263,33 @@ private val creatable = listOf(
 fun KindSheet(title: String, onPick: (Kind) -> Unit, onDismiss: () -> Unit) {
     MoeSheet(title, onDismiss) {
         SheetList {
-            items(creatable) { kind ->
-                SourceItem(kind, stringResource(kind.label), stringResource(kind.pickerDetail), onClick = { onPick(kind) })
+            segmentedItems(creatable) { kind, shapes ->
+                SourceItem(kind, stringResource(kind.label), stringResource(kind.pickerDetail), shapes, onClick = { onPick(kind) })
             }
         }
+    }
+}
+@Composable
+fun DeleteSourceDialog(source: Source, data: AppData, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val users = data.sources.users(source.id)
+    if (users.isEmpty()) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.dialog_delete_source_title, source.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDismiss()
+                    onDelete()
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.dialog_delete_blocked_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_blocked_body, source.name, users.joinToString { it.name })) },
+            confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_close)) } },
+        )
     }
 }

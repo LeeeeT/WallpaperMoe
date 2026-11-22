@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
@@ -30,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,22 +42,24 @@ fun FavoritesScreen(model: MoeViewModel, open: (Route) -> Unit, back: () -> Unit
     val tiles = favorites.tiles.collectAsStateWithLifecycle().value ?: return
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
         topBar = {
             val title = @Composable { Text(stringResource(R.string.favorites_title)) }
             val navigation = @Composable {
-                IconButton(onClick = back) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+                IconAction(R.drawable.ic_arrow_back, stringResource(R.string.action_back), onClick = back)
             }
             if (tiles.size > 1) {
                 TopAppBar(
+                    colors = pageBarColors(),
                     title = title,
                     subtitle = { Text(stringResource(R.string.favorites_reorder_hint)) },
                     navigationIcon = navigation,
                     scrollBehavior = scroll,
                 )
             } else {
-                TopAppBar(title = title, navigationIcon = navigation, scrollBehavior = scroll)
+                TopAppBar(colors = pageBarColors(), title = title, navigationIcon = navigation, scrollBehavior = scroll)
             }
         },
     ) { padding ->

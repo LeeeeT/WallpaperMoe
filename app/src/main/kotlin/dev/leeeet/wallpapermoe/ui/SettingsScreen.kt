@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -24,16 +24,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -56,11 +61,12 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
+        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_settings)) }, scrollBehavior = scroll) },
+        topBar = { TopAppBar(colors = pageBarColors(), title = { Text(stringResource(R.string.nav_settings)) }, scrollBehavior = scroll) },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        Box(Modifier.fillMaxSize().padding(padding)) {
             Column(
                 Modifier
                     .contentWidth()
@@ -79,7 +85,7 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
                     )
                 }
                 Section(stringResource(R.string.settings_wallhaven)) {
-                    WallhavenKey(data.wallhavenKey, model::setWallhavenKey)
+                    WallhavenKeyItem(data.wallhavenKey, model::setWallhavenKey)
                 }
                 storage?.let { usage ->
                     Section(stringResource(R.string.settings_storage)) {
@@ -90,7 +96,12 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
                             R.string.storage_total to usage.shown + usage.favorites + usage.ready,
                         )
                         rows.forEachIndexed { index, (label, size) ->
-                            SegmentedListItem(colors = segmentColors(), shapes = segment(index, rows.size), trailingContent = { Text(bytes(size)) }) {
+                            SegmentedListItem(
+                                verticalAlignment = Alignment.CenterVertically,
+                                colors = segmentColors(),
+                                shapes = segment(index, rows.size),
+                                supportingContent = { Text(bytes(size)) },
+                            ) {
                                 Text(stringResource(label))
                             }
                         }
@@ -126,31 +137,65 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
 
 @Composable
 private fun ActionItem(title: String, detail: String, index: Int, onClick: () -> Unit) {
-    SegmentedListItem(colors = segmentColors(), onClick = onClick, shapes = segment(index, 2), supportingContent = { Text(detail) }) { Text(title) }
+    SegmentedListItem(verticalAlignment = Alignment.CenterVertically, colors = segmentColors(), onClick = onClick, shapes = segment(index, 2), supportingContent = { Text(detail) }) { Text(title) }
 }
 
 @Composable
-private fun WallhavenKey(saved: String, onChange: (String) -> Unit) {
+private fun WallhavenKeyItem(saved: String, onSave: (String) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
+        onClick = { editing = true },
+        shapes = segment(0, 1),
+        colors = segmentColors(),
+        supportingContent = {
+            Text(stringResource(if (saved.isBlank()) R.string.wallhaven_key_missing else R.string.wallhaven_key_added))
+        },
+    ) { Text(stringResource(R.string.wallhaven_key_title)) }
+    if (editing) {
+        WallhavenKeyDialog(
+            saved = saved,
+            onSave = {
+                onSave(it)
+                editing = false
+            },
+            onDismiss = { editing = false },
+        )
+    }
+}
+
+@Composable
+private fun WallhavenKeyDialog(saved: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var key by rememberSaveable { mutableStateOf(saved) }
     var visible by rememberSaveable { mutableStateOf(false) }
-    OutlinedTextField(
-        value = key,
-        onValueChange = {
-            key = it
-            onChange(it)
-        },
-        label = { Text(stringResource(R.string.wallhaven_api_key)) },
-        singleLine = true,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            IconToggleButton(checked = visible, onCheckedChange = { visible = it }) {
-                Icon(
-                    painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-                    stringResource(R.string.action_show_key),
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.wallhaven_api_key)) },
+        text = {
+            StandardMotion {
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it },
+                    label = { Text(stringResource(R.string.wallhaven_key_title)) },
+                    singleLine = true,
+                    visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave(key.trim()) }),
+                    trailingIcon = {
+                        val label = stringResource(R.string.action_show_key)
+                        Tooltip(label) {
+                            IconToggleButton(checked = visible, onCheckedChange = { visible = it }) {
+                                Icon(painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility), label)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth(),
+        confirmButton = { TextButton(onClick = { onSave(key.trim()) }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

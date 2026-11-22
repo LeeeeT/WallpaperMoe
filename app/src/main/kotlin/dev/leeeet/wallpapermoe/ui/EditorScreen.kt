@@ -3,28 +3,34 @@ package dev.leeeet.wallpapermoe.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -55,15 +61,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.data.moeJson
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Channel
 import dev.leeeet.wallpapermoe.model.CombineMode
-import dev.leeeet.wallpapermoe.model.Kind
 import dev.leeeet.wallpapermoe.model.Pick
 import dev.leeeet.wallpapermoe.model.Prepare
 import dev.leeeet.wallpapermoe.model.Problem
@@ -73,16 +78,40 @@ import dev.leeeet.wallpapermoe.model.Save
 import dev.leeeet.wallpapermoe.model.Sorting
 import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.model.eligibleInputs
+import dev.leeeet.wallpapermoe.model.generatedName
+import dev.leeeet.wallpapermoe.model.inputs
 import dev.leeeet.wallpapermoe.model.newRecipe
 import dev.leeeet.wallpapermoe.model.problems
-import dev.leeeet.wallpapermoe.model.users
 import java.util.UUID
-import sh.calvin.reorderable.ReorderableColumn
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.ReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private val SourceSaver = Saver<Source, String>(
     save = { moeJson.encodeToString(it) },
     restore = { moeJson.decodeFromString<Source>(it) },
 )
+
+private val ProblemsSaver = Saver<Set<Problem>, String>(
+    save = { problems -> problems.joinToString(",") { it.name } },
+    restore = { names -> names.split(",").filter(String::isNotEmpty).map(Problem::valueOf).toSet() },
+)
+
+private fun Problem.subject(source: Source): Any? {
+    val recipe = source.recipe
+    return when (this) {
+        Problem.NAME_TAKEN -> source.name
+        Problem.WALLHAVEN_CATEGORY -> (recipe as? Recipe.Wallhaven)?.run { listOf(general, anime, people) }
+        Problem.WALLHAVEN_PURITY, Problem.WALLHAVEN_KEY -> (recipe as? Recipe.Wallhaven)?.run { listOf(sfw, sketchy, nsfw) }
+        Problem.WALLHAVEN_ASPECT -> (recipe as? Recipe.Wallhaven)?.run { listOf(portrait, landscape) }
+        Problem.NEKOS_BEST_CATEGORY -> (recipe as? Recipe.NekosBest)?.categories
+        Problem.PANDORA_CHANNEL -> (recipe as? Recipe.Pandora)?.channels
+        Problem.FOLDER_MISSING -> (recipe as? Recipe.Folder)?.treeUri
+        Problem.KEEP_READY_SOURCE -> (recipe as? Recipe.KeepReady)?.sourceId
+        Problem.KEEP_READY_OPTION -> (recipe as? Recipe.KeepReady)?.run { listOf(prepare != null, save != null) }
+        Problem.COMBINE_SOURCES, Problem.INPUT_MISSING, Problem.INPUT_CYCLE -> recipe.inputs
+    }
+}
 
 private class EditorContext(
     val data: AppData,
@@ -95,114 +124,109 @@ private class EditorContext(
 
 @Composable
 fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: (Route) -> Unit, back: () -> Unit) {
+    val kindLabel = stringResource(route.kind.label)
     val original = rememberSaveable(saver = SourceSaver) {
         data.source(route.sourceId) ?: Source(UUID.randomUUID().toString(), "", route.kind.newRecipe())
     }
     var draft by rememberSaveable(stateSaver = SourceSaver) { mutableStateOf(original) }
-    var checked by rememberSaveable { mutableStateOf(false) }
+    var reported by rememberSaveable(stateSaver = ProblemsSaver) { mutableStateOf(emptySet<Problem>()) }
+    val edit = { next: Source ->
+        reported = reported.filterTo(mutableSetOf()) { it.subject(draft) == it.subject(next) }
+        draft = next
+    }
     var discarding by rememberSaveable { mutableStateOf(false) }
-    var deleting by rememberSaveable { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
     val saved = data.source(original.id)
     val problems = data.problems(draft)
     val changed = draft != original
     val leave = { if (changed) discarding = true else back() }
+    val shown = problems.filter { it in reported }
+    val automaticName = data.sources.filterNot { it.id == draft.id }.generatedName(kindLabel)
     val save = {
-        checked = true
+        reported = problems.toSet()
         if (problems.isEmpty()) {
-            if (saved == null || changed) model.saveSource(draft)
+            val named = if (draft.name.isBlank()) draft.copy(name = automaticName) else draft
+            if (saved == null || changed) model.saveSource(named)
             back()
         }
     }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val haptic = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+        val recipe = draft.recipe as? Recipe.Combine ?: return@rememberReorderableLazyListState
+        val fromIndex = recipe.sourceIds.indexOf(from.key)
+        val toIndex = recipe.sourceIds.indexOf(to.key)
+        if (fromIndex >= 0 && toIndex >= 0) {
+            edit(draft.copy(recipe = recipe.copy(sourceIds = recipe.sourceIds.moved(fromIndex, toIndex))))
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        }
+    }
 
     BackHandler(enabled = changed) { discarding = true }
     Scaffold(
+        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        draft.name.trim().ifEmpty { stringResource(draft.recipe.kind.label) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = leave) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_close)) }
-                },
+                colors = pageBarColors(),
+                title = { Text(stringResource(draft.recipe.kind.label)) },
+                navigationIcon = { IconAction(R.drawable.ic_arrow_back, stringResource(R.string.action_back), onClick = leave) },
                 actions = {
-                    TextButton(onClick = save) { Text(stringResource(R.string.action_save)) }
-                    if (saved != null) {
-                        Box {
-                            IconButton(onClick = { menu = true }) {
-                                Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_more))
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_delete)) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
-                                    onClick = {
-                                        menu = false
-                                        deleting = true
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    Button(onClick = save, modifier = Modifier.padding(horizontal = 4.dp)) { Text(stringResource(R.string.action_save)) }
                 },
                 scrollBehavior = scroll,
             )
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            Column(
-                Modifier
-                    .contentWidth()
-                    .align(Alignment.TopCenter)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            LazyColumn(
+                modifier = Modifier.contentWidth().fillMaxHeight().align(Alignment.TopCenter),
+                state = listState,
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                val shown = if (checked) problems else emptyList()
                 val duplicate = Problem.NAME_TAKEN in shown
-                OutlinedTextField(
-                    value = draft.name,
-                    onValueChange = { draft = draft.copy(name = it) },
-                    label = { Text(stringResource(R.string.source_name_label)) },
-                    supportingText = {
-                        Text(stringResource(if (duplicate) Problem.NAME_TAKEN.label else R.string.source_name_optional_hint))
-                    },
-                    isError = duplicate,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val context = EditorContext(data, draft, shown, model, open) { draft = draft.copy(recipe = it) }
+                item(key = "editor:name") {
+                    StandardMotion {
+                        OutlinedTextField(
+                            value = draft.name,
+                            onValueChange = { edit(draft.copy(name = it)) },
+                            label = { Text(stringResource(R.string.source_name_label)) },
+                            placeholder = { Text(automaticName) },
+                            supportingText = { Text(stringResource(if (duplicate) Problem.NAME_TAKEN.label else R.string.source_name_hint)) },
+                            isError = duplicate,
+                            trailingIcon = if (duplicate) {
+                                { Icon(painterResource(R.drawable.ic_error), null) }
+                            } else {
+                                null
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                val context = EditorContext(data, draft, shown, model, open) { edit(draft.copy(recipe = it)) }
                 when (val recipe = draft.recipe) {
-                    is Recipe.Wallhaven -> WallhavenEditor(recipe, context)
-                    is Recipe.NekosBest -> NekosBestEditor(recipe, context)
-                    is Recipe.Pandora -> PandoraEditor(recipe, context)
-                    is Recipe.Folder -> FolderEditor(recipe, context)
-                    is Recipe.Favorites -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
-                    is Recipe.KeepReady -> KeepReadyEditor(recipe, context)
-                    is Recipe.Combine -> CombineEditor(recipe, context)
+                    is Recipe.Combine -> combineEditor(recipe, context, listState, reorder)
+                    else -> item(key = "editor:recipe") {
+                        Column(Modifier.padding(top = SECTION_GAP), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            when (recipe) {
+                                is Recipe.Wallhaven -> WallhavenEditor(recipe, context)
+                                is Recipe.NekosBest -> NekosBestEditor(recipe, context)
+                                is Recipe.Pandora -> PandoraEditor(recipe, context)
+                                is Recipe.Folder -> FolderEditor(recipe, context)
+                                is Recipe.Favorites -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
+                                is Recipe.KeepReady -> KeepReadyEditor(recipe, context)
+                                is Recipe.Combine -> Unit
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 
-    if (deleting && saved != null) {
-        DeleteSourceDialog(
-            source = saved,
-            data = data,
-            onDelete = {
-                model.deleteSource(saved.id)
-                back()
-            },
-            onDismiss = { deleting = false },
-        )
-    }
     if (discarding) {
         AlertDialog(
             onDismissRequest = { discarding = false },
@@ -232,11 +256,10 @@ private fun PickGroup(pick: Pick, onChange: (Pick) -> Unit) {
 }
 
 @Composable
-private fun ChipGroup(title: String, error: String?, content: @Composable () -> Unit) {
+private fun ChipGroup(title: String, hint: Problem, context: EditorContext, vararg problems: Problem, content: @Composable () -> Unit) {
     Column {
-        SectionHeader(title)
+        SectionHeader(title, detail = stringResource(hint.label), error = problemText(context, *problems))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
-        if (error != null) InlineError(error)
     }
 }
 
@@ -257,45 +280,57 @@ private fun Toggle(label: Int, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun WallhavenEditor(recipe: Recipe.Wallhaven, context: EditorContext) {
     val update = context.update
-    OutlinedTextField(
-        value = recipe.query,
-        onValueChange = { update(recipe.copy(query = it)) },
-        label = { Text(stringResource(R.string.wallhaven_search)) },
-        supportingText = { Text(stringResource(R.string.wallhaven_search_hint)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    ChipGroup(stringResource(R.string.wallhaven_categories), problemText(context, Problem.WALLHAVEN_CATEGORY)) {
+    StandardMotion {
+        OutlinedTextField(
+            value = recipe.query,
+            onValueChange = { update(recipe.copy(query = it)) },
+            label = { Text(stringResource(R.string.wallhaven_search)) },
+            supportingText = { Text(stringResource(R.string.wallhaven_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    ChipGroup(stringResource(R.string.wallhaven_categories), Problem.WALLHAVEN_CATEGORY, context, Problem.WALLHAVEN_CATEGORY) {
         Toggle(R.string.wallhaven_general, recipe.general) { update(recipe.copy(general = !recipe.general)) }
         Toggle(R.string.wallhaven_anime, recipe.anime) { update(recipe.copy(anime = !recipe.anime)) }
         Toggle(R.string.wallhaven_people, recipe.people) { update(recipe.copy(people = !recipe.people)) }
     }
-    ChipGroup(stringResource(R.string.wallhaven_purity), problemText(context, Problem.WALLHAVEN_PURITY, Problem.WALLHAVEN_KEY)) {
+    val purityHint = if (context.data.wallhavenKey.isBlank()) Problem.WALLHAVEN_KEY else Problem.WALLHAVEN_PURITY
+    ChipGroup(stringResource(R.string.wallhaven_purity), purityHint, context, Problem.WALLHAVEN_PURITY, Problem.WALLHAVEN_KEY) {
         Toggle(R.string.wallhaven_sfw, recipe.sfw) { update(recipe.copy(sfw = !recipe.sfw)) }
         Toggle(R.string.wallhaven_sketchy, recipe.sketchy) { update(recipe.copy(sketchy = !recipe.sketchy)) }
         Toggle(R.string.wallhaven_nsfw, recipe.nsfw) { update(recipe.copy(nsfw = !recipe.nsfw)) }
     }
-    ChipGroup(stringResource(R.string.wallhaven_aspect_ratio), problemText(context, Problem.WALLHAVEN_ASPECT)) {
+    ChipGroup(stringResource(R.string.wallhaven_aspect_ratio), Problem.WALLHAVEN_ASPECT, context, Problem.WALLHAVEN_ASPECT) {
         Toggle(R.string.wallhaven_portrait, recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
         Toggle(R.string.wallhaven_landscape, recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
     }
-    DropdownField(
-        label = stringResource(R.string.wallhaven_order),
+    ChoiceItem(
+        title = stringResource(R.string.wallhaven_order),
         options = Sorting.entries,
         selected = recipe.sorting,
         onSelect = { update(recipe.copy(sorting = it)) },
-        modifier = Modifier.fillMaxWidth(),
+        shapes = segment(0, 1),
     ) { stringResource(it.label) }
 }
 
 @Composable
-private fun ChosenGroup(title: String, chosen: List<String>, error: String?, action: String, onChoose: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(title)
-        if (chosen.isNotEmpty()) Text(chosen.joinToString(), style = MaterialTheme.typography.bodyLarge)
-        if (error != null) InlineError(error)
-        OutlinedButton(onClick = onChoose) { Text(action) }
-    }
+private fun PickerItem(title: String, value: String?, error: String?, onClick: () -> Unit) {
+    SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
+        onClick = onClick,
+        shapes = segment(0, 1),
+        colors = segmentColors(),
+        modifier = if (error != null) Modifier.semantics { error(error) } else Modifier,
+        supportingContent = {
+            if (error != null) {
+                Text(error, color = MaterialTheme.colorScheme.error)
+            } else {
+                Text(value ?: stringResource(R.string.picker_nothing_chosen))
+            }
+        },
+        trailingContent = error?.let { { Icon(painterResource(R.drawable.ic_error), null, tint = MaterialTheme.colorScheme.error) } },
+    ) { Text(title) }
 }
 
 @Composable
@@ -325,20 +360,19 @@ private fun <T : Any> RemoteSheet(
 private fun NekosBestEditor(recipe: Recipe.NekosBest, context: EditorContext) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.nekos_best_categories_title)
-    ChosenGroup(
+    PickerItem(
         title = title,
-        chosen = recipe.categories.sorted().map { it.categoryLabel() },
+        value = recipe.categories.sorted().map { it.categoryLabel() }.ifEmpty { null }?.joinToString(),
         error = problemText(context, Problem.NEKOS_BEST_CATEGORY),
-        action = stringResource(R.string.action_choose_categories),
-        onChoose = { choosing = true },
+        onClick = { choosing = true },
     )
     PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
     if (choosing) {
         RemoteSheet(title, stringResource(R.string.categories_unavailable), context.model::categories, { choosing = false }) { categories ->
             SheetList {
-                items((categories + recipe.categories).distinct().sorted()) { category ->
+                segmentedItems((categories + recipe.categories).distinct().sorted()) { category, shapes ->
                     val selected = category in recipe.categories
-                    CheckItem(category.categoryLabel(), selected, onChange = {
+                    CheckItem(category.categoryLabel(), selected, shapes = shapes, onChange = {
                         context.update(
                             recipe.copy(categories = if (selected) recipe.categories - category else (recipe.categories + category).sorted()),
                         )
@@ -353,21 +387,21 @@ private fun NekosBestEditor(recipe: Recipe.NekosBest, context: EditorContext) {
 private fun PandoraEditor(recipe: Recipe.Pandora, context: EditorContext) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.pandora_channels_title)
-    ChosenGroup(
+    PickerItem(
         title = title,
-        chosen = recipe.channels.map(Channel::name),
+        value = recipe.channels.map(Channel::name).ifEmpty { null }?.joinToString(),
         error = problemText(context, Problem.PANDORA_CHANNEL),
-        action = stringResource(R.string.action_choose_channels),
-        onChoose = { choosing = true },
+        onClick = { choosing = true },
     )
     if (choosing) {
         RemoteSheet(title, stringResource(R.string.channels_unavailable), context.model::channels, { choosing = false }) { listings ->
             SheetList {
-                items(listings, key = { it.id }) { listing ->
+                segmentedItems(listings, key = { it.id }) { listing, shapes ->
                     val selected = recipe.channels.any { it.id == listing.id }
                     CheckItem(
                         label = listing.name,
                         checked = selected,
+                        shapes = shapes,
                         onChange = {
                             context.update(
                                 recipe.copy(
@@ -392,22 +426,18 @@ private fun FolderEditor(recipe: Recipe.Folder, context: EditorContext) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         if (tree != null) context.update(context.model.folder(tree, recipe))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(stringResource(R.string.folder_title), detail = stringResource(R.string.folder_detail))
-        if (recipe.label.isEmpty()) {
-            EmptyReference(stringResource(R.string.folder_none))
-        } else {
-            SegmentedListItem(colors = segmentColors(), shapes = segment(0, 1), leadingContent = { SourceGlyph(Kind.FOLDER) }) { Text(recipe.label) }
-        }
-        problemText(context, Problem.FOLDER_MISSING)?.let { InlineError(it) }
-        OutlinedButton(onClick = { launcher.launch(null) }) { Text(stringResource(R.string.action_choose_folder)) }
-    }
+    PickerItem(
+        title = stringResource(R.string.folder_title),
+        value = recipe.label.ifEmpty { null },
+        error = problemText(context, Problem.FOLDER_MISSING),
+        onClick = { launcher.launch(null) },
+    )
     PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
 }
 
 @Composable
-private fun EmptyReference(message: String) {
-    SegmentedListItem(colors = segmentColors(), shapes = segment(0, 1)) {
+private fun EmptyReference(message: String, modifier: Modifier = Modifier) {
+    SegmentedListItem(verticalAlignment = Alignment.CenterVertically, colors = segmentColors(), shapes = segment(0, 1), modifier = modifier) {
         Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -424,38 +454,39 @@ private fun ReferenceItem(
     handle: (@Composable () -> Unit)? = null,
 ) {
     SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
         colors = segmentColors(),
         onClick = onOpen,
         shapes = shapes,
         interactionSource = interactionSource,
         modifier = modifier,
-        leadingContent = { SourceGlyph(source.recipe.kind) },
+        leadingContent = { KindIcon(source.recipe.kind) },
         supportingContent = { Text(source.summary(data)) },
         trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.iconBounds(), verticalAlignment = Alignment.CenterVertically) {
                 handle?.invoke()
-                IconButton(onClick = onRemove) {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_remove_named, source.name))
-                }
+                IconAction(R.drawable.ic_close, stringResource(R.string.action_remove_named, source.name), onClick = onRemove)
             }
         },
     ) { Text(source.name) }
 }
 
 @Composable
-private fun ReferenceActions(candidates: List<Source>, keepOpen: Boolean = false, onChoose: (Source) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { choosing = true }, enabled = candidates.isNotEmpty()) {
-        Text(stringResource(R.string.action_choose_source))
-    }
-    if (choosing) {
-        MoeSheet(stringResource(R.string.source_reference_picker_title), { choosing = false }) {
+private fun SourceSheet(data: AppData, candidates: List<Source>, empty: String, onChoose: (Source) -> Unit, onDismiss: () -> Unit) {
+    MoeSheet(stringResource(R.string.source_reference_picker_title), onDismiss) {
+        if (candidates.isEmpty()) {
+            Text(empty, Modifier.padding(horizontal = 24.dp, vertical = 16.dp), style = MaterialTheme.typography.bodyLarge)
+        } else {
             SheetList {
-                items(candidates, key = Source::id) { source ->
-                    SourceItem(source.recipe.kind, source.name, stringResource(source.recipe.kind.label), onClick = {
-                        if (!keepOpen || candidates.size == 1) choosing = false
-                        onChoose(source)
-                    })
+                segmentedItems(candidates, key = Source::id) { source, shapes ->
+                    SourceItem(
+                        kind = source.recipe.kind,
+                        title = source.name,
+                        detail = source.summary(data),
+                        shapes = shapes,
+                        onClick = { onChoose(source) },
+                        kindDescription = stringResource(source.recipe.kind.label),
+                    )
                 }
             }
         }
@@ -465,22 +496,26 @@ private fun ReferenceActions(candidates: List<Source>, keepOpen: Boolean = false
 @Composable
 private fun KeepReadyEditor(recipe: Recipe.KeepReady, context: EditorContext) {
     val update = context.update
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(stringResource(R.string.source_slot_title))
-        val input = context.data.source(recipe.sourceId)
-        if (input == null) {
-            EmptyReference(stringResource(R.string.source_slot_empty))
-        } else {
-            ReferenceItem(
-                source = input,
-                data = context.data,
-                shapes = segment(0, 1),
-                onOpen = { context.open(Route.Editor(input.id, input.recipe.kind)) },
-                onRemove = { update(recipe.copy(sourceId = null)) },
-            )
-        }
-        problemText(context, Problem.KEEP_READY_SOURCE, Problem.INPUT_CYCLE, Problem.INPUT_MISSING)?.let { InlineError(it) }
-        ReferenceActions(context.data.eligibleInputs(context.draft)) { update(recipe.copy(sourceId = it.id)) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    PickerItem(
+        title = stringResource(R.string.source_slot_title),
+        value = context.data.source(recipe.sourceId)?.name,
+        error = problemText(context, Problem.KEEP_READY_SOURCE, Problem.INPUT_CYCLE, Problem.INPUT_MISSING),
+        onClick = { choosing = true },
+    )
+    if (choosing) {
+        SourceChoiceSheet(
+            title = stringResource(R.string.source_slot_title),
+            data = context.data,
+            sources = context.data.eligibleInputs(context.draft),
+            empty = stringResource(context.data.noInputsReason(context.draft)),
+            selectedId = recipe.sourceId,
+            onSelect = {
+                choosing = false
+                update(recipe.copy(sourceId = it))
+            },
+            onDismiss = { choosing = false },
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         val prepare = recipe.prepare
@@ -503,12 +538,13 @@ private fun KeepReadyEditor(recipe: Recipe.KeepReady, context: EditorContext) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         val save = recipe.save
+        val count = if (save == null) 1 else 3
         SwitchItem(
             title = stringResource(R.string.source_name_cache),
             detail = stringResource(R.string.cache_description),
             checked = save != null,
             onChange = { update(recipe.copy(save = if (it) Save() else null)) },
-            shapes = segment(0, if (save == null) 1 else 2),
+            shapes = segment(0, count),
         )
         if (save != null) {
             IntSliderItem(
@@ -517,109 +553,95 @@ private fun KeepReadyEditor(recipe: Recipe.KeepReady, context: EditorContext) {
                 range = Save.COUNT,
                 increment = Save.STEP,
                 onChange = { update(recipe.copy(save = save.copy(count = it))) },
-                shapes = segment(1, 2),
+                shapes = segment(1, count),
+            )
+            ChoiceItem(
+                title = stringResource(R.string.cache_refresh_interval),
+                options = Refresh.entries,
+                selected = save.refresh,
+                onSelect = { update(recipe.copy(save = save.copy(refresh = it))) },
+                shapes = segment(2, count),
+            ) { stringResource(it.label) }
+        }
+        problemText(context, Problem.KEEP_READY_OPTION)?.let { InlineError(it, Modifier.padding(top = 4.dp)) }
+    }
+}
+
+@StringRes
+private fun AppData.noInputsReason(draft: Source): Int = when {
+    sources.none { it.id != draft.id } -> R.string.picker_no_other_sources
+    eligibleInputs(draft).isNotEmpty() -> R.string.picker_all_added
+    else -> R.string.picker_all_use_this
+}
+
+private val SECTION_GAP = 16.dp - ListItemDefaults.SegmentedGap
+
+private fun LazyListScope.combineEditor(recipe: Recipe.Combine, context: EditorContext, list: LazyListState, reorder: ReorderableLazyListState) {
+    val update = context.update
+    val inputs = recipe.sourceIds.mapNotNull(context.data::source)
+    val move = { from: Int, to: Int -> update(recipe.copy(sourceIds = inputs.map(Source::id).moved(from, to))) }
+    item(key = "editor:sources") {
+        SectionHeader(
+            title = stringResource(R.string.source_list_title),
+            modifier = Modifier.animateItem().padding(top = SECTION_GAP),
+            detail = stringResource(Problem.COMBINE_SOURCES.label),
+            error = problemText(context, Problem.COMBINE_SOURCES, Problem.INPUT_CYCLE, Problem.INPUT_MISSING),
+        )
+    }
+    if (inputs.isEmpty()) {
+        item(key = "editor:no-sources") { EmptyReference(stringResource(R.string.source_slot_empty), Modifier.animateItem()) }
+    }
+    itemsIndexed(inputs, key = { _, input -> input.id }) { index, input ->
+        ReorderableItem(reorder, key = input.id) {
+            val interactions = remember { MutableInteractionSource() }
+            ReferenceItem(
+                source = input,
+                data = context.data,
+                shapes = segment(index, inputs.size),
+                onOpen = { context.open(Route.Editor(input.id, input.recipe.kind)) },
+                onRemove = { update(recipe.copy(sourceIds = recipe.sourceIds - input.id)) },
+                interactionSource = interactions,
+                modifier = Modifier.moveActions(moveLabels(), index, inputs.lastIndex) { to -> move(index, to) },
+                handle = { DragHandle(list, input.id, inputs.map(Source::id), interactions) },
             )
         }
     }
-    recipe.save?.let { save ->
-        DropdownField(
-            label = stringResource(R.string.cache_refresh_interval),
-            options = Refresh.entries,
-            selected = save.refresh,
-            onSelect = { update(recipe.copy(save = save.copy(refresh = it))) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { stringResource(it.label) }
+    item(key = "editor:add-source") {
+        Box(Modifier.animateItem().padding(top = 6.dp)) {
+            var adding by rememberSaveable { mutableStateOf(false) }
+            OutlinedButton(onClick = { adding = true }) {
+                Icon(painterResource(R.drawable.ic_add), null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.action_add_source))
+            }
+            if (adding) {
+                val candidates = context.data.eligibleInputs(context.draft).filterNot { it.id in recipe.sourceIds }
+                SourceSheet(
+                    data = context.data,
+                    candidates = candidates,
+                    empty = stringResource(context.data.noInputsReason(context.draft)),
+                    onChoose = {
+                        adding = false
+                        update(recipe.copy(sourceIds = recipe.sourceIds + it.id))
+                    },
+                    onDismiss = { adding = false },
+                )
+            }
+        }
     }
-    problemText(context, Problem.KEEP_READY_OPTION)?.let { InlineError(it) }
-}
-
-@Composable
-private fun CombineEditor(recipe: Recipe.Combine, context: EditorContext) {
-    val update = context.update
-    val haptic = LocalHapticFeedback.current
-    val moves = moveLabels()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(stringResource(R.string.source_list_title))
-        val inputs = recipe.sourceIds.mapNotNull(context.data::source)
-        val move = { from: Int, to: Int -> update(recipe.copy(sourceIds = inputs.map(Source::id).moved(from, to))) }
-        if (inputs.isEmpty()) {
-            EmptyReference(stringResource(R.string.source_slot_empty))
-        } else {
-            ReorderableColumn(
-                list = inputs,
-                onSettle = move,
-                onMove = { haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) },
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) { index, input, _ ->
-                key(input.id) {
-                    ReorderableItem {
-                        val interactions = remember { MutableInteractionSource() }
-                        ReferenceItem(
-                            source = input,
-                            data = context.data,
-                            shapes = segment(index, inputs.size),
-                            onOpen = { context.open(Route.Editor(input.id, input.recipe.kind)) },
-                            onRemove = { update(recipe.copy(sourceIds = recipe.sourceIds - input.id)) },
-                            interactionSource = interactions,
-                            modifier = Modifier.moveActions(moves, index, inputs.lastIndex) { to -> move(index, to) },
-                            handle = {
-                                Icon(
-                                    painterResource(R.drawable.ic_drag_handle),
-                                    null,
-                                    Modifier
-                                        .draggableHandle(
-                                            interactionSource = interactions,
-                                            onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
-                                            onDragStopped = { haptic.performHapticFeedback(HapticFeedbackType.GestureEnd) },
-                                        )
-                                        .clearAndSetSemantics {}
-                                        .padding(12.dp),
-                                )
-                            },
-                        )
-                    }
+    item(key = "editor:mode") {
+        Box(Modifier.animateItem().padding(top = SECTION_GAP)) {
+            ChoiceGroup(stringResource(R.string.selection_mode_title)) {
+                CombineMode.entries.forEachIndexed { index, mode ->
+                    RadioItem(
+                        label = stringResource(mode.label),
+                        selected = mode == recipe.mode,
+                        onClick = { update(recipe.copy(mode = mode)) },
+                        shapes = segment(index, CombineMode.entries.size),
+                        detail = stringResource(mode.detail),
+                    )
                 }
             }
         }
-        problemText(context, Problem.COMBINE_SOURCES, Problem.INPUT_CYCLE, Problem.INPUT_MISSING)?.let { InlineError(it) }
-        ReferenceActions(context.data.eligibleInputs(context.draft).filterNot { it.id in recipe.sourceIds }, keepOpen = true) {
-            update(recipe.copy(sourceIds = recipe.sourceIds + it.id))
-        }
-    }
-    ChoiceGroup(stringResource(R.string.selection_mode_title)) {
-        CombineMode.entries.forEachIndexed { index, mode ->
-            RadioItem(
-                label = stringResource(mode.label),
-                selected = mode == recipe.mode,
-                onClick = { update(recipe.copy(mode = mode)) },
-                shapes = segment(index, CombineMode.entries.size),
-                detail = stringResource(mode.detail),
-            )
-        }
-    }
-}
-
-@Composable
-fun DeleteSourceDialog(source: Source, data: AppData, onDelete: () -> Unit, onDismiss: () -> Unit) {
-    val users = data.sources.users(source.id)
-    if (users.isEmpty()) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.dialog_delete_source_title, source.name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDismiss()
-                    onDelete()
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.dialog_delete_blocked_title)) },
-            text = { Text(stringResource(R.string.dialog_delete_blocked_body, source.name, users.joinToString { it.name })) },
-            confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_close)) } },
-        )
     }
 }

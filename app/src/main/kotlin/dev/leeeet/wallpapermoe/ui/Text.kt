@@ -1,8 +1,10 @@
 package dev.leeeet.wallpapermoe.ui
 
+import android.icu.text.ListFormatter
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -103,6 +105,7 @@ val Frequency.label: Int
         Frequency.HOURLY -> R.string.interval_1_hour
         Frequency.SIX_HOURS -> R.string.interval_6_hours
         Frequency.DAILY -> R.string.interval_24_hours
+        Frequency.NEVER -> R.string.interval_never
     }
 
 val Problem.label: Int
@@ -141,46 +144,60 @@ fun String.categoryLabel(): String = replaceFirstChar { it.titlecase(Locale.ROOT
 @Composable
 fun Source.summary(data: AppData): String = when (val recipe = recipe) {
     is Recipe.Wallhaven -> stringResource(
-        R.string.summary_wallhaven,
-        recipe.query.trim().ifEmpty { stringResource(R.string.summary_anything) },
-        stringResource(recipe.sorting.label),
+        recipe.sorting.summary,
+        recipe.query.trim().ifEmpty { null }?.let { stringResource(R.string.summary_search, it) }
+            ?: stringResource(R.string.summary_any_wallpaper),
     )
-    is Recipe.NekosBest -> stringResource(recipe.pick.label)
-    is Recipe.Pandora -> recipe.channels.joinToString { it.name }
-    is Recipe.Folder -> stringResource(R.string.summary_pair, recipe.label, stringResource(recipe.pick.label))
+    is Recipe.NekosBest -> stringResource(recipe.pick.summary, joined(recipe.categories.sorted().map { it.categoryLabel() }))
+    is Recipe.Pandora -> joined(recipe.channels.map { it.name })
+    is Recipe.Folder -> stringResource(recipe.pick.summary, recipe.label)
     is Recipe.Favorites -> stringResource(
-        when (recipe.pick) {
-            Pick.RANDOM -> R.string.favorites_source_summary_random
-            Pick.IN_TURN -> R.string.favorites_source_summary_round_robin
-        },
+        recipe.pick.summary,
+        pluralStringResource(R.plurals.summary_wallpapers, data.favorites.size, data.favorites.size),
     )
-    is Recipe.KeepReady -> listOfNotNull(
-        data.source(recipe.sourceId)?.name,
-        recipe.prepare?.let { pluralStringResource(R.plurals.summary_prefetch, it.count, it.count) },
-        recipe.save?.let { save ->
-            if (save.refresh == Refresh.NEVER) {
-                pluralStringResource(R.plurals.summary_cache_never, save.count, save.count)
-            } else {
-                val hours = save.refresh.hours
-                pluralStringResource(
-                    R.plurals.summary_cache,
-                    save.count,
-                    save.count,
-                    pluralStringResource(R.plurals.summary_cache_interval, hours, hours),
-                )
-            }
-        },
-    ).joinToString(" · ")
-    is Recipe.Combine -> pluralStringResource(
-        when (recipe.mode) {
-            CombineMode.RANDOM -> R.plurals.summary_sources_random
-            CombineMode.IN_TURN -> R.plurals.summary_sources_in_turn
-            CombineMode.FIRST_AVAILABLE -> R.plurals.summary_sources_fallthrough
-        },
-        recipe.sourceIds.size,
-        recipe.sourceIds.size,
+    is Recipe.KeepReady -> {
+        val name = data.source(recipe.sourceId)?.name.orEmpty()
+        val parts = listOfNotNull(
+            recipe.prepare?.let { pluralStringResource(R.plurals.summary_prepared, it.count, it.count) },
+            recipe.save?.let { pluralStringResource(R.plurals.summary_saved, it.count, it.count) },
+        )
+        when (parts.size) {
+            2 -> stringResource(R.string.summary_keep_ready_two, name, parts[0], parts[1])
+            1 -> stringResource(R.string.summary_keep_ready_one, name, parts[0])
+            else -> name
+        }
+    }
+    is Recipe.Combine -> stringResource(
+        recipe.mode.summary,
+        pluralStringResource(R.plurals.summary_sources, recipe.sourceIds.size, recipe.sourceIds.size),
     )
 }
+
+private val Pick.summary: Int
+    @StringRes get() = when (this) {
+        Pick.RANDOM -> R.string.summary_at_random
+        Pick.IN_TURN -> R.string.summary_in_turn
+    }
+
+private val CombineMode.summary: Int
+    @StringRes get() = when (this) {
+        CombineMode.RANDOM -> R.string.summary_at_random
+        CombineMode.IN_TURN -> R.string.summary_in_turn
+        CombineMode.FIRST_AVAILABLE -> R.string.summary_first_available
+    }
+
+private val Sorting.summary: Int
+    @StringRes get() = when (this) {
+        Sorting.RANDOM -> R.string.summary_at_random
+        Sorting.NEWEST -> R.string.summary_newest_first
+        Sorting.TOPLIST -> R.string.summary_top_list
+        Sorting.VIEWS -> R.string.summary_most_viewed_first
+        Sorting.FAVORITES -> R.string.summary_most_favorited_first
+    }
+
+@Composable
+private fun joined(items: List<String>): String =
+    ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(items)
 
 @Composable
 fun percent(value: Float): String = stringResource(R.string.percent, (value * 100).roundToInt())

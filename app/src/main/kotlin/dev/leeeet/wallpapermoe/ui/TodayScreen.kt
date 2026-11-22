@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
@@ -34,8 +33,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -77,6 +74,7 @@ import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.Screen
+import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Status
 import dev.leeeet.wallpapermoe.service.renderEffect
@@ -114,14 +112,14 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     val working = action == PrimaryAction.CHANGE && status == Status.Working
 
     Scaffold(
+        containerColor = pageColor,
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                colors = pageBarColors(),
                 title = { Text(stringResource(R.string.nav_today)) },
                 actions = {
-                    IconButton(onClick = { open(Route.Favorites) }) {
-                        Icon(painterResource(R.drawable.ic_favorite), stringResource(R.string.favorites_title))
-                    }
+                    IconAction(R.drawable.ic_favorite, stringResource(R.string.favorites_title), onClick = { open(Route.Favorites) })
                 },
                 scrollBehavior = scroll,
             )
@@ -281,6 +279,7 @@ private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Uni
     val source = data.source(data.activeFeed(screen).sourceId)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
             colors = segmentColors(),
             onClick = onChooseSource,
             shapes = segment(0, 2),
@@ -288,6 +287,7 @@ private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Uni
             supportingContent = { Text(source?.name ?: stringResource(R.string.today_no_active_source)) },
         ) { Text(stringResource(R.string.source_slot_title)) }
         SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
             colors = segmentColors(),
             onClick = onSettings,
             shapes = segment(1, 2),
@@ -386,30 +386,39 @@ private fun HistorySection(
 
 @Composable
 fun SourceSelectionSheet(data: AppData, screen: Screen, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
-    val current = data.activeFeed(screen).sourceId
     val title = when {
-        data.lock == null -> R.string.today_source_picker_title
+        data.lock == null -> R.string.source_slot_title
         screen == Screen.HOME -> R.string.picker_title_home
         else -> R.string.picker_title_lock
     }
-    MoeSheet(stringResource(title), onDismiss) {
-        Text(
-            stringResource(R.string.today_source_picker_detail),
-            Modifier.padding(horizontal = 24.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (data.sources.isEmpty()) {
-            Text(stringResource(R.string.picker_empty), Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyLarge)
+    SourceChoiceSheet(stringResource(title), data, data.sources, stringResource(R.string.picker_empty), data.activeFeed(screen).sourceId, onSelect, onDismiss)
+}
+
+@Composable
+fun SourceChoiceSheet(
+    title: String,
+    data: AppData,
+    sources: List<Source>,
+    empty: String,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    MoeSheet(title, onDismiss) {
+        if (sources.isEmpty()) {
+            Text(empty, Modifier.padding(horizontal = 24.dp, vertical = 16.dp), style = MaterialTheme.typography.bodyLarge)
         } else {
             SheetList {
-                items(data.sources, key = { it.id }) { source ->
-                    val selected = source.id == current
-                    ListItem(
+                segmentedItems(sources, key = { it.id }) { source, shapes ->
+                    val selected = source.id == selectedId
+                    SegmentedListItem(
+                        verticalAlignment = Alignment.CenterVertically,
                         selected = selected,
                         onClick = { onSelect(source.id) },
-                        leadingContent = { SourceGlyph(source.recipe.kind) },
-                        supportingContent = { Text(stringResource(source.recipe.kind.label)) },
+                        shapes = shapes,
+                        colors = sheetItemColors(),
+                        leadingContent = { KindIcon(source.recipe.kind, stringResource(source.recipe.kind.label)) },
+                        supportingContent = { Text(source.summary(data)) },
                         trailingContent = { RadioButton(selected = selected, onClick = null) },
                     ) { Text(source.name) }
                 }
