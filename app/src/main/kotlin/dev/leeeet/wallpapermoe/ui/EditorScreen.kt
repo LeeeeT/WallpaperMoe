@@ -362,9 +362,9 @@ private fun NekosBestEditor(recipe: Recipe.NekosBest, context: EditorContext) {
         value = null
         value = context.model.categories()?.let { Result.success(it) } ?: Result.failure(IllegalStateException())
     }
-    val categories = (loaded?.getOrNull().orEmpty() + recipe.categories).distinct().sorted()
+    val available = loaded?.getOrNull()
     ChipGroup(stringResource(R.string.nekos_best_categories_title), Problem.NEKOS_BEST_CATEGORY, context, Problem.NEKOS_BEST_CATEGORY) {
-        categories.forEach { category ->
+        available?.plus(recipe.categories)?.distinct()?.sorted()?.forEach { category ->
             val selected = category in recipe.categories
             Toggle(category.categoryLabel(), selected) {
                 context.update(recipe.copy(categories = if (selected) recipe.categories - category else (recipe.categories + category).sorted()))
