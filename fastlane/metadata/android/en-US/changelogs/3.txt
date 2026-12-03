@@ -1,0 +1,8 @@
+- New pixiv source: rankings, followed artists, recommendations, bookmarks, one artist or a tag search.
+- New Unsplash source.
+- Parallax for the home screen.
+- Next wallpaper shortcut on the app icon.
+- Duplicate a source in Studio.
+- Moe downloads the next 3 wallpapers for each screen automatically. Keep ready is now Save for later.
+- New frequency: Never.
+- A new design that follows Material 3.
