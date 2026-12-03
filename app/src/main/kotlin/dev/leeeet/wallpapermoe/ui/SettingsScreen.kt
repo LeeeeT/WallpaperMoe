@@ -9,13 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
@@ -39,8 +40,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -198,7 +197,7 @@ private fun WallhavenKeyItem(saved: String, onSave: (String) -> Unit) {
 
 @Composable
 private fun WallhavenKeyDialog(saved: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var key by rememberSaveable { mutableStateOf(saved) }
+    val key = rememberTextFieldState(saved)
     var visible by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -207,14 +206,12 @@ private fun WallhavenKeyDialog(saved: String, onSave: (String) -> Unit, onDismis
         title = { Text(stringResource(R.string.wallhaven_api_key)) },
         text = {
             StandardMotion {
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = { key = it },
+                OutlinedSecureTextField(
+                    state = key,
                     label = { Text(stringResource(R.string.wallhaven_key_title)) },
-                    singleLine = true,
-                    visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                    textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onSave(key.trim()) }),
+                    onKeyboardAction = { onSave(key.text.trim().toString()) },
                     trailingIcon = {
                         val label = stringResource(R.string.action_show_key)
                         Tooltip(label) {
@@ -227,7 +224,7 @@ private fun WallhavenKeyDialog(saved: String, onSave: (String) -> Unit, onDismis
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(key.trim()) }) { Text(stringResource(R.string.action_save)) } },
+        confirmButton = { TextButton(onClick = { onSave(key.text.trim().toString()) }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
