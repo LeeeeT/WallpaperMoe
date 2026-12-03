@@ -21,20 +21,21 @@ Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from o
 - **Viewer.** Swipe and zoom through the history or the favorites. Set an image as the wallpaper, save it to the gallery, share it, or open its source page.
 - **Next wallpaper tile and shortcut.** Add the tile to Quick Settings, or touch and hold the app icon, to change the wallpaper from anywhere.
 - **Wallpaper colors.** The app gives the colors of the current wallpaper to Android, so the system theme can follow the wallpaper.
-- **Unmetered networks only.** Automatic changes can wait for Wi‑Fi.
+- **Ready in advance.** For each screen, the app downloads the next 3 wallpapers before they are necessary. Thus a change is immediate.
+- **Unmetered networks only.** Downloads in the background can wait for Wi‑Fi.
 - **Backup.** Export the sources, settings and favorites to one file, and import them on a different device.
 
 ## Sources
 
 | Source | What it does |
 | --- | --- |
-| **Keep ready** | Prepares wallpapers before a change, saves wallpapers for later, or both, for a different source. |
 | **Combine** | Uses two or more sources at random, in turn, or as fallbacks. |
 | **Nekos.best** | Gets anime artwork from the kinds that you select, at random or in turn. |
 | **pixiv** | Gets illustrations from a ranking, from the artists that you follow, from your bookmarks, from your recommendations, from one artist or from a tag search. You select the content levels and the aspect ratio, and you can hide AI-generated works. You must sign in to pixiv. |
 | **Wallhaven** | Searches wallhaven.cc by text, category, purity, aspect ratio and order. |
 | **Unsplash** | Gets random photos for a search or from the Wallpapers topic, in the aspect ratio that you select. |
 | **Pandora** | Gets images from Xiaomi's public wallpaper channels. |
+| **Save for later** | Saves wallpapers from a different source and uses them again, also when you are offline. |
 | **Favorites** | Uses the wallpapers that you marked with a heart, at random or in your order. |
 | **Device folder** | Uses the images in a folder on your device and in its subfolders. |
 

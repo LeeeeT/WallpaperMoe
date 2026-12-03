@@ -392,7 +392,7 @@ val Kind.icon: Int
         Kind.UNSPLASH -> R.drawable.ic_photo_camera
         Kind.NEKOS_BEST -> R.drawable.ic_brush
         Kind.FOLDER -> R.drawable.ic_folder
-        Kind.KEEP_READY -> R.drawable.ic_inventory_2
+        Kind.SAVE_FOR_LATER -> R.drawable.ic_inventory_2
         Kind.COMBINE -> R.drawable.ic_call_merge
     }
 

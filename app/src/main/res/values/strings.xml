@@ -20,7 +20,6 @@
     <string name="action_show_key">Show key</string>
     <string name="action_try_again">Try again</string>
     <string name="action_view_source">View source</string>
-    <string name="cache_description">Save wallpapers to reuse later, even when you’re offline</string>
     <string name="cache_images_to_keep">Wallpapers to save</string>
     <string name="cache_refresh_6_hours">After 6 hours</string>
     <string name="cache_refresh_daily">After 1 day</string>
@@ -55,8 +54,6 @@
     <string name="nav_today">Today</string>
     <string name="nekos_best_categories_title">Kinds of artwork</string>
     <string name="pandora_channels_title">Pandora channels</string>
-    <string name="prefetch_description">Prepare wallpapers before the next change</string>
-    <string name="prefetch_images_ready">Wallpapers to prepare</string>
     <string name="random_description">Pick a source at random each time</string>
     <string name="round_robin_description">Use each source in turn, in the order shown</string>
     <string name="selection_mode_title">How to choose</string>
@@ -75,15 +72,13 @@
     <string name="sorting_toplist">Top list</string>
     <string name="sorting_views">Most viewed</string>
     <string name="source_list_title">Sources</string>
-    <string name="source_name_cache">Save for later</string>
     <string name="source_name_fallthrough">First available</string>
     <string name="source_name_label">Source name</string>
-    <string name="source_name_prefetch">Prepare ahead</string>
     <string name="source_name_random">Random</string>
     <string name="source_name_round_robin">In turn</string>
     <string name="source_picker_combine">Mix wallpapers from several sources</string>
     <string name="source_picker_favorites">Use wallpapers you saved on this device</string>
-    <string name="source_picker_keep_ready">Save or prepare wallpapers before they’re needed</string>
+    <string name="source_picker_save_for_later">Save wallpapers to reuse later, even when you’re offline</string>
     <string name="source_picker_nekos_best">Anime artwork from Nekos.best</string>
     <string name="source_picker_pandora">Xiaomi’s wallpaper channels</string>
     <string name="source_picker_title">Add a source</string>
@@ -162,7 +157,7 @@
 
     <string name="kind_favorites">Favorites</string>
 
-    <string name="kind_keep_ready">Keep ready</string>
+    <string name="kind_save_for_later">Save for later</string>
 
     <string name="kind_combine">Combine</string>
 
@@ -185,9 +180,8 @@
 
     <string name="problem_folder_missing">Choose a folder</string>
 
-    <string name="problem_keep_ready_source">Choose the source to keep ready</string>
+    <string name="problem_save_for_later_source">Choose the source to save from</string>
 
-    <string name="problem_keep_ready_option">Turn on Prepare ahead, Save for later, or both</string>
 
     <string name="problem_combine_sources">Add two sources or more</string>
 
@@ -209,7 +203,7 @@
 
     <string name="settings_network">Network</string>
     <string name="settings_unmetered">Download on Wi‑Fi only</string>
-    <string name="settings_unmetered_detail">Automatic changes don’t use mobile data</string>
+    <string name="settings_unmetered_detail">Downloads in the background don’t use mobile data</string>
 
     <string name="settings_storage">Storage</string>
 
@@ -287,16 +281,11 @@
         <item quantity="one">%1$d wallpaper</item>
         <item quantity="other">%1$d wallpapers</item>
     </plurals>
-    <plurals name="summary_prepared">
-        <item quantity="one">%1$d prepared ahead</item>
-        <item quantity="other">%1$d prepared ahead</item>
-    </plurals>
     <plurals name="summary_saved">
         <item quantity="one">up to %1$d saved</item>
         <item quantity="other">up to %1$d saved</item>
     </plurals>
     <string name="summary_pair">%1$s, %2$s</string>
-    <string name="summary_triple">%1$s, %2$s, %3$s</string>
     <string name="kind_pixiv" translatable="false">pixiv</string>
     <string name="kind_unsplash" translatable="false">Unsplash</string>
     <string name="source_picker_pixiv">Illustrations from pixiv</string>

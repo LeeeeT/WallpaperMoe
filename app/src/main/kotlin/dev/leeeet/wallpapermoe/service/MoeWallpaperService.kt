@@ -192,7 +192,7 @@ class MoeWallpaperService : WallpaperService() {
             }
             scope.launch {
                 graph.store.data.filterNotNull()
-                    .map { data -> Screen.entries.mapNotNull { screen -> data.next[data.feedOwner(screen)]?.let { screen to it.blob } }.toMap() }
+                    .map { data -> Screen.entries.mapNotNull { screen -> data.prepared(data.feedOwner(screen)).firstOrNull()?.let { screen to it.blob } }.toMap() }
                     .distinctUntilChanged()
                     .collect {
                         upcoming = it

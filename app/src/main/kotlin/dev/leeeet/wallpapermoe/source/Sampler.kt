@@ -13,7 +13,6 @@ import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Saved
 import dev.leeeet.wallpapermoe.model.Sorting
 import dev.leeeet.wallpapermoe.model.Source
-import dev.leeeet.wallpapermoe.model.closure
 import dev.leeeet.wallpapermoe.model.withState
 import dev.leeeet.wallpapermoe.net.Http
 import java.io.IOException
@@ -50,32 +49,10 @@ class Sampler(
     private val cover: suspend () -> Cover,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private class Request(val pins: Blobs.Pins, val online: Boolean, val usePrepared: Boolean)
+    private class Request(val pins: Blobs.Pins, val online: Boolean)
 
     suspend fun sample(sourceId: String, pins: Blobs.Pins, online: Boolean): Image =
-        guarded { sample(sourceId, Request(pins, online, usePrepared = true), depth = 0) }
-
-    suspend fun refill(roots: Collection<String>, online: Boolean) {
-        val nodes = store.current().sources.closure(roots).filter { (it.recipe as? Recipe.KeepReady)?.prepare != null }
-        for (node in nodes.reversed()) refill(node.id, online)
-    }
-
-    private suspend fun refill(sourceId: String, online: Boolean) {
-        while (true) {
-            val added = store.pinned { pins ->
-                val data = store.current()
-                val prepare = (data.source(sourceId)?.recipe as? Recipe.KeepReady)?.prepare ?: return@pinned false
-                if (data.state(sourceId).prepared.size >= prepare.count) return@pinned false
-                val image = guarded { sample(sourceId, Request(pins, online, usePrepared = false), depth = 0) }
-                store.transact(pins) { current ->
-                    val queue = current.state(sourceId).prepared
-                    val fresh = queue.none { it.id == image.id } && queue.size < prepare.count
-                    (if (fresh) current.withState(sourceId) { it.copy(prepared = queue + image) } else current) to fresh
-                }
-            }
-            if (!added) return
-        }
-    }
+        guarded { sample(sourceId, Request(pins, online), depth = 0) }
 
     private suspend fun sample(sourceId: String, request: Request, depth: Int): Image {
         if (depth > MAX_DEPTH) throw SampleException(Failure.Unexpected)
@@ -88,7 +65,7 @@ class Sampler(
             is Recipe.Pandora -> pandora(recipe, request)
             is Recipe.Folder -> folder(source, recipe, request)
             is Recipe.Favorites -> favorites(source, recipe, request)
-            is Recipe.KeepReady -> keepReady(source, recipe, request, depth)
+            is Recipe.SaveForLater -> saveForLater(source, recipe, request, depth)
             is Recipe.Combine -> combine(source, recipe, request, depth)
         }
     }
@@ -207,15 +184,8 @@ class Sampler(
         return held(favorites[pick(source.id, favorites.size, recipe.pick)], request)
     }
 
-    private suspend fun keepReady(source: Source, recipe: Recipe.KeepReady, request: Request, depth: Int): Image {
+    private suspend fun saveForLater(source: Source, recipe: Recipe.SaveForLater, request: Request, depth: Int): Image {
         val input = recipe.sourceId ?: throw SampleException(Failure.NoSource)
-        if (request.usePrepared && recipe.prepare != null) {
-            val prepared = store.transact(request.pins) { data ->
-                val queue = data.state(source.id).prepared
-                data.withState(source.id) { it.copy(prepared = queue.drop(1)) } to queue.firstOrNull()
-            }
-            if (prepared != null) return prepared
-        }
         val save = recipe.save ?: return sample(input, request, depth + 1)
         val saved = store.current().state(source.id).saved
         val newest = saved.maxOfOrNull(Saved::savedAt)

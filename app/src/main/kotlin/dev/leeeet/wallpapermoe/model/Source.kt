@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Source(val id: String, val name: String, val recipe: Recipe)
 
-enum class Kind { KEEP_READY, COMBINE, NEKOS_BEST, PIXIV, WALLHAVEN, UNSPLASH, PANDORA, FAVORITES, FOLDER }
+enum class Kind { COMBINE, NEKOS_BEST, PIXIV, WALLHAVEN, UNSPLASH, PANDORA, SAVE_FOR_LATER, FAVORITES, FOLDER }
 
 @Serializable
 enum class Pick { RANDOM, IN_TURN }
@@ -45,13 +45,6 @@ data class Save(val count: Int = 10, val refresh: Refresh = Refresh.NEVER) {
     companion object {
         val COUNT = 10..100
         const val STEP = 10
-    }
-}
-
-@Serializable
-data class Prepare(val count: Int = 3) {
-    companion object {
-        val COUNT = 1..10
     }
 }
 
@@ -147,12 +140,11 @@ sealed interface Recipe {
 
     @Serializable
     @SerialName("keep_ready")
-    data class KeepReady(
+    data class SaveForLater(
         val sourceId: String? = null,
-        val save: Save? = null,
-        val prepare: Prepare? = Prepare(),
+        val save: Save? = Save(),
     ) : Recipe {
-        override val kind get() = Kind.KEEP_READY
+        override val kind get() = Kind.SAVE_FOR_LATER
     }
 
     @Serializable
@@ -173,13 +165,13 @@ fun Kind.newRecipe(): Recipe = when (this) {
     Kind.PANDORA -> Recipe.Pandora()
     Kind.FOLDER -> Recipe.Folder()
     Kind.FAVORITES -> Recipe.Favorites()
-    Kind.KEEP_READY -> Recipe.KeepReady()
+    Kind.SAVE_FOR_LATER -> Recipe.SaveForLater()
     Kind.COMBINE -> Recipe.Combine()
 }
 
 val Recipe.inputs: List<String>
     get() = when (this) {
-        is Recipe.KeepReady -> listOfNotNull(sourceId)
+        is Recipe.SaveForLater -> listOfNotNull(sourceId)
         is Recipe.Combine -> sourceIds
         else -> emptyList()
     }
@@ -204,7 +196,6 @@ data class SourceState(
     val candidates: List<Candidate> = emptyList(),
     val cursors: Map<String, String> = emptyMap(),
     val saved: List<Saved> = emptyList(),
-    val prepared: List<Image> = emptyList(),
 )
 
 fun List<Source>.reaches(from: String, to: String): Boolean {
@@ -267,8 +258,7 @@ enum class Problem {
     NEKOS_BEST_CATEGORY,
     PANDORA_CHANNEL,
     FOLDER_MISSING,
-    KEEP_READY_SOURCE,
-    KEEP_READY_OPTION,
+    SAVE_FOR_LATER_SOURCE,
     COMBINE_SOURCES,
     INPUT_MISSING,
     INPUT_CYCLE,
@@ -300,10 +290,7 @@ fun AppData.problems(draft: Source): List<Problem> = buildList {
         is Recipe.Pandora -> if (recipe.channels.isEmpty()) add(Problem.PANDORA_CHANNEL)
         is Recipe.Folder -> if (recipe.treeUri.isEmpty()) add(Problem.FOLDER_MISSING)
         is Recipe.Favorites -> Unit
-        is Recipe.KeepReady -> {
-            if (recipe.sourceId == null) add(Problem.KEEP_READY_SOURCE)
-            if (recipe.save == null && recipe.prepare == null) add(Problem.KEEP_READY_OPTION)
-        }
+        is Recipe.SaveForLater -> if (recipe.sourceId == null) add(Problem.SAVE_FOR_LATER_SOURCE)
         is Recipe.Combine -> if (recipe.sourceIds.distinct().size < 2) add(Problem.COMBINE_SOURCES)
     }
     val inputs = draft.recipe.inputs

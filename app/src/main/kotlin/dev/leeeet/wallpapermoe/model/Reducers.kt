@@ -2,13 +2,10 @@ package dev.leeeet.wallpapermoe.model
 
 fun AppData.blobs(): Set<String> = buildSet {
     shown.values.forEach { add(it.image.blob) }
-    next.values.forEach { add(it.blob) }
+    prepared.values.forEach { images -> images.forEach { add(it.blob) } }
     history.forEach { add(it.blob) }
     favorites.forEach { add(it.blob) }
-    states.values.forEach { state ->
-        state.saved.forEach { add(it.image.blob) }
-        state.prepared.forEach { add(it.blob) }
-    }
+    states.values.forEach { state -> state.saved.forEach { add(it.image.blob) } }
 }
 
 fun AppData.normalized(): AppData {
@@ -17,7 +14,7 @@ fun AppData.normalized(): AppData {
         home = home.takeIf { it.sourceId == null || it.sourceId in ids } ?: home.copy(sourceId = null),
         lock = lock?.let { feed -> feed.takeIf { it.sourceId == null || it.sourceId in ids } ?: feed.copy(sourceId = null) },
         shown = if (lock == null) shown - Screen.LOCK else shown,
-        next = next.filterKeys { screen -> (if (screen == Screen.HOME) home else lock)?.sourceId?.let { it in ids } == true },
+        prepared = prepared.filter { (screen, images) -> images.isNotEmpty() && feed(screen)?.sourceId?.let { it in ids } == true },
         history = history.take(HISTORY_LIMIT),
         states = states.filterKeys(ids::contains),
     )
@@ -32,7 +29,7 @@ fun AppData.withSource(draft: Source): AppData {
     } else {
         next.dependents(source.id) + source.id
     }
-    return copy(sources = next, states = states - stale, next = if (stale.isEmpty()) this.next else emptyMap()).normalized()
+    return copy(sources = next, states = states - stale, prepared = prepared.filterKeys { feed(it)?.sourceId !in stale }).normalized()
 }
 
 fun AppData.withCopy(id: String, copyId: String): AppData {
@@ -54,7 +51,7 @@ fun AppData.withSourceOrder(ids: List<String>): AppData {
 fun AppData.withFeed(screen: Screen, feed: Feed?): AppData = when (screen) {
     Screen.HOME -> copy(home = feed ?: Feed())
     Screen.LOCK -> copy(lock = feed)
-}.copy(next = if (this.feed(screen)?.sourceId == feed?.sourceId) next else next - screen).normalized()
+}.copy(prepared = if (this.feed(screen)?.sourceId == feed?.sourceId) prepared else prepared - screen).normalized()
 
 enum class Placement { HOME, LOCK, BOTH }
 
@@ -76,11 +73,15 @@ fun AppData.withAppearance(screen: Screen, appearance: Appearance): AppData = wh
     Screen.LOCK -> copy(lockAppearance = appearance)
 }
 
-fun AppData.withNext(screen: Screen, image: Image): AppData = copy(next = next + (screen to image)).normalized()
+fun AppData.withNext(screen: Screen, image: Image): AppData =
+    copy(prepared = prepared + (screen to listOf(image) + prepared(screen).filterNot { it.id == image.id })).normalized()
+
+fun AppData.withPrepared(screen: Screen, image: Image): AppData =
+    copy(prepared = prepared + (screen to prepared(screen) + image)).normalized()
 
 fun AppData.showing(screen: Screen, image: Image, now: Long): AppData = copy(
     shown = shown + (screen to Shown(image, now)),
-    next = if (next[screen]?.id == image.id) next - screen else next,
+    prepared = prepared + (screen to prepared(screen).filterNot { it.id == image.id }),
     history = (listOf(image) + history.filterNot { it.id == image.id }).take(HISTORY_LIMIT),
 ).normalized()
 

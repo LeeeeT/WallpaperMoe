@@ -71,7 +71,7 @@ data class AppData(
     val pixiv: PixivAccount? = null,
     val installId: String = "",
     val shown: Map<Screen, Shown> = emptyMap(),
-    val next: Map<Screen, Image> = emptyMap(),
+    val prepared: Map<Screen, List<Image>> = emptyMap(),
     val history: List<Image> = emptyList(),
     val favorites: List<Image> = emptyList(),
     val states: Map<String, SourceState> = emptyMap(),
@@ -101,17 +101,19 @@ data class AppData(
 
     fun state(sourceId: String): SourceState = states[sourceId] ?: SourceState()
 
+    fun prepared(screen: Screen): List<Image> = prepared[screen].orEmpty()
+
     val feeds: List<Screen> get() = if (lock == null) listOf(Screen.HOME) else listOf(Screen.HOME, Screen.LOCK)
 
     companion object {
         val PARALLAX = 0f..1f
+        const val PREPARED = 3
     }
 }
 
 const val HISTORY_LIMIT = 20
 
-fun initialData(keepReadyName: String, nekosBestName: String): AppData {
+fun initialData(nekosBestName: String): AppData {
     val nekosBest = Source(UUID.randomUUID().toString(), nekosBestName, Recipe.NekosBest(listOf("neko", "waifu"), Pick.RANDOM))
-    val keepReady = Source(UUID.randomUUID().toString(), keepReadyName, Recipe.KeepReady(nekosBest.id, prepare = Prepare(3)))
-    return AppData(sources = listOf(keepReady, nekosBest), home = Feed(keepReady.id))
+    return AppData(sources = listOf(nekosBest), home = Feed(nekosBest.id))
 }

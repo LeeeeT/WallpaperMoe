@@ -20,7 +20,6 @@
     <string name="action_show_key">显示密钥</string>
     <string name="action_try_again">重试</string>
     <string name="action_view_source">查看来源</string>
-    <string name="cache_description">保存壁纸以便稍后使用，即使离线也可用</string>
     <string name="cache_images_to_keep">要保存的壁纸数量</string>
     <string name="cache_refresh_6_hours">6 小时后</string>
     <string name="cache_refresh_daily">1 天后</string>
@@ -55,8 +54,6 @@
     <string name="nav_today">今天</string>
     <string name="nekos_best_categories_title">作品类型</string>
     <string name="pandora_channels_title">Pandora 频道</string>
-    <string name="prefetch_description">在下次更换前准备好壁纸</string>
-    <string name="prefetch_images_ready">要准备的壁纸数量</string>
     <string name="random_description">每次随机选择一个来源</string>
     <string name="round_robin_description">按显示的顺序轮流使用各来源</string>
     <string name="selection_mode_title">选择方式</string>
@@ -75,15 +72,13 @@
     <string name="sorting_toplist">排行榜</string>
     <string name="sorting_views">浏览最多</string>
     <string name="source_list_title">来源</string>
-    <string name="source_name_cache">稍后使用</string>
     <string name="source_name_fallthrough">首个可用</string>
     <string name="source_name_label">来源名称</string>
-    <string name="source_name_prefetch">提前准备</string>
     <string name="source_name_random">随机</string>
     <string name="source_name_round_robin">轮流</string>
     <string name="source_picker_combine">混合多个来源的壁纸</string>
     <string name="source_picker_favorites">使用你保存在本机上的壁纸</string>
-    <string name="source_picker_keep_ready">在需要前保存或准备壁纸</string>
+    <string name="source_picker_save_for_later">保存壁纸以便稍后使用，即使离线也可用</string>
     <string name="source_picker_nekos_best">来自 Nekos.best 的动漫作品</string>
     <string name="source_picker_pandora">小米的壁纸频道</string>
     <string name="source_picker_title">添加来源</string>
@@ -153,7 +148,7 @@
 
     <string name="kind_favorites">收藏</string>
 
-    <string name="kind_keep_ready">保持就绪</string>
+    <string name="kind_save_for_later">稍后使用</string>
 
     <string name="kind_combine">组合</string>
 
@@ -176,9 +171,8 @@
 
     <string name="problem_folder_missing">请选择一个文件夹</string>
 
-    <string name="problem_keep_ready_source">请选择要保持就绪的来源</string>
+    <string name="problem_save_for_later_source">请选择要保存壁纸的来源</string>
 
-    <string name="problem_keep_ready_option">请开启“提前准备”、“稍后使用”或两者</string>
 
     <string name="problem_combine_sources">请添加两个或更多来源</string>
 
@@ -200,7 +194,7 @@
 
     <string name="settings_network">网络</string>
     <string name="settings_unmetered">仅通过 Wi‑Fi 下载</string>
-    <string name="settings_unmetered_detail">自动更换不使用移动数据</string>
+    <string name="settings_unmetered_detail">后台下载不使用移动数据</string>
 
     <string name="settings_storage">存储空间</string>
 
@@ -271,14 +265,10 @@
     <plurals name="summary_wallpapers">
         <item quantity="other">%1$d 张壁纸</item>
     </plurals>
-    <plurals name="summary_prepared">
-        <item quantity="other">预先准备 %1$d 张</item>
-    </plurals>
     <plurals name="summary_saved">
         <item quantity="other">最多保存 %1$d 张</item>
     </plurals>
     <string name="summary_pair">%1$s，%2$s</string>
-    <string name="summary_triple">%1$s，%2$s，%3$s</string>
     <string name="source_picker_pixiv">来自 pixiv 的插画</string>
     <string name="source_picker_unsplash">来自 Unsplash 的照片</string>
     <string name="problem_pixiv_account">登录 pixiv 后才能使用此来源</string>

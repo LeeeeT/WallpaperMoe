@@ -80,7 +80,6 @@ import dev.leeeet.wallpapermoe.model.CombineMode
 import dev.leeeet.wallpapermoe.model.Pick
 import dev.leeeet.wallpapermoe.model.PixivFeed
 import dev.leeeet.wallpapermoe.model.PixivRanking
-import dev.leeeet.wallpapermoe.model.Prepare
 import dev.leeeet.wallpapermoe.model.Problem
 import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Refresh
@@ -123,8 +122,7 @@ private fun Problem.subject(source: Source): Any? {
         Problem.NEKOS_BEST_CATEGORY -> (recipe as? Recipe.NekosBest)?.categories
         Problem.PANDORA_CHANNEL -> (recipe as? Recipe.Pandora)?.channels
         Problem.FOLDER_MISSING -> (recipe as? Recipe.Folder)?.treeUri
-        Problem.KEEP_READY_SOURCE -> (recipe as? Recipe.KeepReady)?.sourceId
-        Problem.KEEP_READY_OPTION -> (recipe as? Recipe.KeepReady)?.run { listOf(prepare != null, save != null) }
+        Problem.SAVE_FOR_LATER_SOURCE -> (recipe as? Recipe.SaveForLater)?.sourceId
         Problem.COMBINE_SOURCES, Problem.INPUT_MISSING, Problem.INPUT_CYCLE -> recipe.inputs
     }
 }
@@ -142,7 +140,8 @@ private class EditorContext(
 fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: (Route) -> Unit, back: () -> Unit) {
     val kindLabel = stringResource(route.kind.label)
     val original = rememberSaveable(saver = SourceSaver) {
-        data.source(route.sourceId) ?: Source(UUID.randomUUID().toString(), "", route.kind.newRecipe())
+        data.source(route.sourceId)?.let { it.copy(recipe = it.recipe.editable()) }
+            ?: Source(UUID.randomUUID().toString(), "", route.kind.newRecipe())
     }
     var draft by rememberSaveable(stateSaver = SourceSaver) { mutableStateOf(original) }
     var reported by rememberSaveable(stateSaver = ProblemsSaver) { mutableStateOf(emptySet<Problem>()) }
@@ -161,7 +160,7 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
         reported = problems.toSet()
         if (problems.isEmpty()) {
             val named = if (draft.name.isBlank()) draft.copy(name = automaticName) else draft
-            if (saved == null || changed) model.saveSource(named)
+            if (named != saved) model.saveSource(named)
             back()
         }
     }
@@ -235,7 +234,7 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
                                 is Recipe.Pandora -> PandoraEditor(recipe, context)
                                 is Recipe.Folder -> FolderEditor(recipe, context)
                                 is Recipe.Favorites -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
-                                is Recipe.KeepReady -> KeepReadyEditor(recipe, context)
+                                is Recipe.SaveForLater -> SaveForLaterEditor(recipe, context)
                                 is Recipe.Combine -> Unit
                             }
                         }
@@ -634,13 +633,13 @@ private fun SourceSheet(data: AppData, candidates: List<Source>, empty: String, 
 }
 
 @Composable
-private fun KeepReadyEditor(recipe: Recipe.KeepReady, context: EditorContext) {
+private fun SaveForLaterEditor(recipe: Recipe.SaveForLater, context: EditorContext) {
     val update = context.update
     var choosing by rememberSaveable { mutableStateOf(false) }
     PickerItem(
         title = stringResource(R.string.source_slot_title),
         value = context.data.source(recipe.sourceId)?.name,
-        error = problemText(context, Problem.KEEP_READY_SOURCE, Problem.INPUT_CYCLE, Problem.INPUT_MISSING),
+        error = problemText(context, Problem.SAVE_FOR_LATER_SOURCE, Problem.INPUT_CYCLE, Problem.INPUT_MISSING),
         onClick = { choosing = true },
     )
     if (choosing) {
@@ -657,55 +656,27 @@ private fun KeepReadyEditor(recipe: Recipe.KeepReady, context: EditorContext) {
             onDismiss = { choosing = false },
         )
     }
+    val save = recipe.save ?: Save()
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        val prepare = recipe.prepare
-        SwitchItem(
-            title = stringResource(R.string.source_name_prefetch),
-            detail = stringResource(R.string.prefetch_description),
-            checked = prepare != null,
-            onChange = { update(recipe.copy(prepare = if (it) Prepare() else null)) },
-            shapes = segment(0, if (prepare == null) 1 else 2),
+        IntSliderItem(
+            label = stringResource(R.string.cache_images_to_keep),
+            value = save.count,
+            range = Save.COUNT,
+            increment = Save.STEP,
+            onChange = { update(recipe.copy(save = save.copy(count = it))) },
+            shapes = segment(0, 2),
         )
-        if (prepare != null) {
-            IntSliderItem(
-                label = stringResource(R.string.prefetch_images_ready),
-                value = prepare.count,
-                range = Prepare.COUNT,
-                onChange = { update(recipe.copy(prepare = prepare.copy(count = it))) },
-                shapes = segment(1, 2),
-            )
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        val save = recipe.save
-        val count = if (save == null) 1 else 3
-        SwitchItem(
-            title = stringResource(R.string.source_name_cache),
-            detail = stringResource(R.string.cache_description),
-            checked = save != null,
-            onChange = { update(recipe.copy(save = if (it) Save() else null)) },
-            shapes = segment(0, count),
-        )
-        if (save != null) {
-            IntSliderItem(
-                label = stringResource(R.string.cache_images_to_keep),
-                value = save.count,
-                range = Save.COUNT,
-                increment = Save.STEP,
-                onChange = { update(recipe.copy(save = save.copy(count = it))) },
-                shapes = segment(1, count),
-            )
-            ChoiceItem(
-                title = stringResource(R.string.cache_refresh_interval),
-                options = Refresh.entries,
-                selected = save.refresh,
-                onSelect = { update(recipe.copy(save = save.copy(refresh = it))) },
-                shapes = segment(2, count),
-            ) { stringResource(it.label) }
-        }
-        problemText(context, Problem.KEEP_READY_OPTION)?.let { InlineError(it, Modifier.padding(top = 4.dp)) }
+        ChoiceItem(
+            title = stringResource(R.string.cache_refresh_interval),
+            options = Refresh.entries,
+            selected = save.refresh,
+            onSelect = { update(recipe.copy(save = save.copy(refresh = it))) },
+            shapes = segment(1, 2),
+        ) { stringResource(it.label) }
     }
 }
+
+private fun Recipe.editable(): Recipe = if (this is Recipe.SaveForLater && save == null) copy(save = Save()) else this
 
 @StringRes
 private fun AppData.noInputsReason(draft: Source): Int = when {

@@ -5,12 +5,21 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.PowerManager
 import android.util.Log
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import dev.leeeet.wallpapermoe.data.Store
+import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Image
+import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Screen
+import dev.leeeet.wallpapermoe.model.closure
 import dev.leeeet.wallpapermoe.model.due
-import dev.leeeet.wallpapermoe.model.withNext
 import dev.leeeet.wallpapermoe.model.showing
+import dev.leeeet.wallpapermoe.model.withNext
+import dev.leeeet.wallpapermoe.model.withPrepared
 import dev.leeeet.wallpapermoe.source.Failure
 import dev.leeeet.wallpapermoe.source.SampleException
 import dev.leeeet.wallpapermoe.source.Sampler
@@ -19,10 +28,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 
 sealed interface Status {
     data object Idle : Status
@@ -38,11 +49,21 @@ class Changer(
 ) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
+    private val workManager = WorkManager.getInstance(context)
     private val running = HashMap<Screen, Job>()
-    private val refilling = Mutex()
     private val state = MutableStateFlow<Map<Screen, Status>>(emptyMap())
 
     val status: StateFlow<Map<Screen, Status>> = state
+
+    init {
+        scope.launch {
+            var previous: Plan? = null
+            store.data.filterNotNull().map { it.plan() }.distinctUntilChanged().collect { plan ->
+                prepareLater(if (previous == null) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, plan.unmeteredOnly)
+                previous = plan
+            }
+        }
+    }
 
     fun screenOff() {
         val wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WallpaperMoe:change")
@@ -53,7 +74,6 @@ class Changer(
                 val now = System.currentTimeMillis()
                 val data = store.current()
                 data.feeds.filter { data.due(it, now) }.map { change(it, manual = false) }.joinAll()
-                refill()
             } finally {
                 wakeLock.release()
             }
@@ -63,21 +83,38 @@ class Changer(
     fun start() = work {
         val data = store.current()
         data.feeds.filter { data.shown[it] == null && data.feed(it)?.sourceId != null }.map { change(it, manual = true) }.joinAll()
-        refill()
     }
 
     fun changeAll() = work {
         store.current().feeds.map { change(it, manual = true) }.joinAll()
-        refill()
     }
 
     fun changeNow(screen: Screen) = work {
         change(screen, manual = true).join()
-        refill()
     }
 
     suspend fun show(screen: Screen, image: Image) {
         store.update { it.showing(screen, image, System.currentTimeMillis()) }
+    }
+
+    suspend fun prepare(): Boolean {
+        var pending = store.current().feeds
+        val duplicates = HashMap<Screen, Int>()
+        var failed = false
+        while (pending.isNotEmpty()) {
+            pending = pending.filter { screen ->
+                when (prepareOne(screen)) {
+                    Step.ADDED -> true
+                    Step.DUPLICATE -> duplicates.merge(screen, 1, Int::plus)!! < DUPLICATE_LIMIT
+                    Step.DONE -> false
+                    Step.FAILED -> {
+                        failed = true
+                        false
+                    }
+                }
+            }
+        }
+        return !failed
     }
 
     private fun work(block: suspend () -> Unit) {
@@ -96,7 +133,7 @@ class Changer(
             val result = try {
                 store.pinned { pins ->
                     val data = store.current()
-                    val image = data.next[screen] ?: run {
+                    val image = data.prepared(screen).firstOrNull() ?: run {
                         val sourceId = data.feed(screen)?.sourceId ?: throw SampleException(Failure.NoSource)
                         sampler.sample(sourceId, pins, online = manual || online())
                     }
@@ -113,35 +150,43 @@ class Changer(
                 Status.Failed(Failure.Storage)
             }
             state.update { it + (screen to result) }
+            prepareLater(ExistingWorkPolicy.APPEND_OR_REPLACE, store.current().unmeteredOnly)
         }.also { running[screen] = it }
     }
 
-    private suspend fun refill() {
-        if (!refilling.tryLock()) return
-        try {
-            store.current().feeds.forEach { prepareNext(it) }
-            val data = store.current()
-            sampler.refill(data.feeds.mapNotNull { data.feed(it)?.sourceId }, online())
-        } catch (e: SampleException) {
-            Log.w(TAG, "The refill failed", e)
-        } finally {
-            refilling.unlock()
-        }
+    private fun prepareLater(policy: ExistingWorkPolicy, unmeteredOnly: Boolean) {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(if (unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true)
+            .build()
+        workManager.enqueueUniqueWork(PrepareWorker.NAME, policy, OneTimeWorkRequestBuilder<PrepareWorker>().setConstraints(constraints).build())
     }
 
-    private suspend fun prepareNext(screen: Screen) {
+    private suspend fun prepareOne(screen: Screen): Step {
         val data = store.current()
-        if (data.next[screen] != null) return
-        val sourceId = data.feed(screen)?.sourceId ?: return
-        try {
+        if (data.prepared(screen).size >= AppData.PREPARED) return Step.DONE
+        val sourceId = data.feed(screen)?.sourceId ?: return Step.DONE
+        val recipes = data.recipes(sourceId)
+        return try {
             store.pinned { pins ->
-                val image = sampler.sample(sourceId, pins, online = false)
-                store.update(pins) { current ->
-                    if (current.feed(screen)?.sourceId == sourceId && current.next[screen] == null) current.withNext(screen, image) else current
+                val image = sampler.sample(sourceId, pins, online())
+                store.transact(pins) { current ->
+                    val prepared = current.prepared(screen)
+                    val step = when {
+                        current.feed(screen)?.sourceId != sourceId || current.recipes(sourceId) != recipes -> Step.DONE
+                        prepared.size >= AppData.PREPARED -> Step.DONE
+                        prepared.any { it.id == image.id } || current.shown[screen]?.image?.id == image.id -> Step.DUPLICATE
+                        else -> Step.ADDED
+                    }
+                    (if (step == Step.ADDED) current.withPrepared(screen, image) else current) to step
                 }
             }
         } catch (e: SampleException) {
-            Log.w(TAG, "The next wallpaper cannot be prepared for $screen", e)
+            if (e.failure != Failure.Metered) Log.w(TAG, "A wallpaper cannot be prepared for $screen", e)
+            if (e.failure.transient) Step.FAILED else Step.DONE
+        } catch (e: IOException) {
+            Log.w(TAG, "A prepared wallpaper cannot be stored for $screen", e)
+            Step.FAILED
         }
     }
 
@@ -151,8 +196,20 @@ class Changer(
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
 
+    private enum class Step { ADDED, DUPLICATE, DONE, FAILED }
+
+    private data class Plan(val recipes: Map<Screen, Map<String, Recipe>>, val unmeteredOnly: Boolean)
+
+    private fun AppData.plan() = Plan(feeds.associateWith { screen -> feed(screen)?.sourceId?.let { recipes(it) }.orEmpty() }, unmeteredOnly)
+
+    private fun AppData.recipes(sourceId: String): Map<String, Recipe> = sources.closure(listOf(sourceId)).associate { it.id to it.recipe }
+
+    private val Failure.transient: Boolean
+        get() = this is Failure.Download || this is Failure.Unavailable || this == Failure.Metered || this == Failure.Storage
+
     private companion object {
         const val TAG = "WallpaperMoe"
         const val WAKE_LIMIT_MS = 3 * 60_000L
+        const val DUPLICATE_LIMIT = 3
     }
 }

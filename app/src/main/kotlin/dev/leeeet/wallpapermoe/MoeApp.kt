@@ -38,7 +38,7 @@ class Graph(context: Context) {
     val blobs = Blobs(File(context.filesDir, "blobs"))
     val store = Store(
         state,
-        initialData(context.getString(R.string.kind_keep_ready), context.getString(R.string.kind_nekos_best)),
+        initialData(context.getString(R.string.kind_nekos_best)),
         blobs,
         scope,
     )

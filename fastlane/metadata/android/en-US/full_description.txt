@@ -8,18 +8,19 @@ Features
 - Viewer: swipe and zoom, set as wallpaper, save to the gallery, share, or open the source page.
 - Next wallpaper tile in Quick Settings and a Next wallpaper shortcut on the app icon.
 - Wallpaper colors for the system theme.
-- Automatic changes can wait for an unmetered network.
+- The next 3 wallpapers for each screen download in advance, so a change is immediate.
+- Downloads in the background can wait for an unmetered network.
 - Backup and restore of sources, settings and favorites.
 
 Sources
 
-- Keep ready prepares wallpapers before a change, saves wallpapers for later, or both.
 - Combine uses two or more sources at random, in turn, or as fallbacks.
 - Nekos.best gets anime artwork from the kinds that you select.
 - pixiv gets illustrations from a ranking, the artists that you follow, your bookmarks, your recommendations, one artist or a tag search. You must sign in to pixiv.
 - Wallhaven searches wallhaven.cc by text, category, purity, aspect ratio and order.
 - Unsplash gets random photos for a search or from the Wallpapers topic.
 - Pandora gets images from Xiaomi's public wallpaper channels.
+- Save for later saves wallpapers from a different source and uses them again, also when you are offline.
 - Favorites uses the wallpapers that you marked with a heart, at random or in your order.
 - Device folder uses the images in a folder on your device.
 

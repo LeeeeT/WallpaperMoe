@@ -45,7 +45,7 @@ val Kind.label: Int
         Kind.PANDORA -> R.string.kind_pandora
         Kind.FOLDER -> R.string.kind_folder
         Kind.FAVORITES -> R.string.kind_favorites
-        Kind.KEEP_READY -> R.string.kind_keep_ready
+        Kind.SAVE_FOR_LATER -> R.string.kind_save_for_later
         Kind.COMBINE -> R.string.kind_combine
     }
 
@@ -58,7 +58,7 @@ val Kind.pickerDetail: Int
         Kind.PANDORA -> R.string.source_picker_pandora
         Kind.FOLDER -> R.string.kind_folder_detail
         Kind.FAVORITES -> R.string.source_picker_favorites
-        Kind.KEEP_READY -> R.string.source_picker_keep_ready
+        Kind.SAVE_FOR_LATER -> R.string.source_picker_save_for_later
         Kind.COMBINE -> R.string.source_picker_combine
     }
 
@@ -155,8 +155,7 @@ val Problem.label: Int
         Problem.NEKOS_BEST_CATEGORY -> R.string.problem_nekos_best_category
         Problem.PANDORA_CHANNEL -> R.string.problem_pandora_channel
         Problem.FOLDER_MISSING -> R.string.problem_folder_missing
-        Problem.KEEP_READY_SOURCE -> R.string.problem_keep_ready_source
-        Problem.KEEP_READY_OPTION -> R.string.problem_keep_ready_option
+        Problem.SAVE_FOR_LATER_SOURCE -> R.string.problem_save_for_later_source
         Problem.COMBINE_SOURCES -> R.string.problem_combine_sources
         Problem.INPUT_MISSING -> R.string.problem_input_missing
         Problem.INPUT_CYCLE -> R.string.problem_input_cycle
@@ -212,17 +211,9 @@ fun Source.summary(data: AppData): String = when (val recipe = recipe) {
         recipe.pick.summary,
         pluralStringResource(R.plurals.summary_wallpapers, data.favorites.size, data.favorites.size),
     )
-    is Recipe.KeepReady -> {
+    is Recipe.SaveForLater -> {
         val name = data.source(recipe.sourceId)?.name.orEmpty()
-        val parts = listOfNotNull(
-            recipe.prepare?.let { pluralStringResource(R.plurals.summary_prepared, it.count, it.count) },
-            recipe.save?.let { pluralStringResource(R.plurals.summary_saved, it.count, it.count) },
-        )
-        when (parts.size) {
-            2 -> stringResource(R.string.summary_triple, name, parts[0], parts[1])
-            1 -> stringResource(R.string.summary_pair, name, parts[0])
-            else -> name
-        }
+        recipe.save?.let { stringResource(R.string.summary_pair, name, pluralStringResource(R.plurals.summary_saved, it.count, it.count)) } ?: name
     }
     is Recipe.Combine -> stringResource(
         recipe.mode.summary,

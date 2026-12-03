@@ -67,9 +67,8 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
         .map { data ->
             val favorites = data.favorites.mapTo(HashSet(), Image::blob)
             val shown = (data.shown.values.map { it.image.blob } + data.history.map(Image::blob)).toSet() - favorites
-            val ready = data.states.values.flatMapTo(HashSet()) { state ->
-                state.saved.map { it.image.blob } + state.prepared.map(Image::blob)
-            } - shown - favorites
+            val saved = data.states.values.flatMap { state -> state.saved.map { it.image.blob } }
+            val ready = (saved + data.prepared.values.flatten().map(Image::blob)).toSet() - shown - favorites
             Storage(graph.blobs.size(shown), graph.blobs.size(favorites), graph.blobs.size(ready))
         }
         .flowOn(Dispatchers.IO)

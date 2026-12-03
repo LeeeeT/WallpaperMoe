@@ -20,7 +20,6 @@
     <string name="action_show_key">キーを表示</string>
     <string name="action_try_again">再試行</string>
     <string name="action_view_source">出典を見る</string>
-    <string name="cache_description">壁紙を保存して、あとでオフラインでも使えるようにします</string>
     <string name="cache_images_to_keep">保存する壁紙の数</string>
     <string name="cache_refresh_6_hours">6 時間後</string>
     <string name="cache_refresh_daily">1 日後</string>
@@ -55,8 +54,6 @@
     <string name="nav_today">きょう</string>
     <string name="nekos_best_categories_title">作品の種類</string>
     <string name="pandora_channels_title">Pandora チャンネル</string>
-    <string name="prefetch_description">次の変更前に壁紙を用意します</string>
-    <string name="prefetch_images_ready">用意する壁紙の数</string>
     <string name="random_description">毎回ランダムにソースを選びます</string>
     <string name="round_robin_description">表示されている順番でソースを使います</string>
     <string name="selection_mode_title">選び方</string>
@@ -75,15 +72,13 @@
     <string name="sorting_toplist">トップリスト</string>
     <string name="sorting_views">閲覧数順</string>
     <string name="source_list_title">ソース</string>
-    <string name="source_name_cache">あとで使う</string>
     <string name="source_name_fallthrough">最初に見つかったもの</string>
     <string name="source_name_label">ソース名</string>
-    <string name="source_name_prefetch">先に用意</string>
     <string name="source_name_random">ランダム</string>
     <string name="source_name_round_robin">順番に</string>
     <string name="source_picker_combine">複数のソースから壁紙を組み合わせます</string>
     <string name="source_picker_favorites">この端末に保存した壁紙を使います</string>
-    <string name="source_picker_keep_ready">必要になる前に壁紙を保存または用意します</string>
+    <string name="source_picker_save_for_later">壁紙を保存して、あとでオフラインでも使えるようにします</string>
     <string name="source_picker_nekos_best">Nekos.best のアニメ作品</string>
     <string name="source_picker_pandora">Xiaomi の壁紙チャンネル</string>
     <string name="source_picker_title">ソースを追加</string>
@@ -153,7 +148,7 @@
 
     <string name="kind_favorites">お気に入り</string>
 
-    <string name="kind_keep_ready">常に準備</string>
+    <string name="kind_save_for_later">あとで使う</string>
 
     <string name="kind_combine">組み合わせ</string>
 
@@ -176,9 +171,8 @@
 
     <string name="problem_folder_missing">フォルダを選んでください</string>
 
-    <string name="problem_keep_ready_source">準備しておくソースを選んでください</string>
+    <string name="problem_save_for_later_source">保存元のソースを選んでください</string>
 
-    <string name="problem_keep_ready_option">「先に用意」、「あとで使う」、または両方を有効にしてください</string>
 
     <string name="problem_combine_sources">ソースを 2 つ以上追加してください</string>
 
@@ -200,7 +194,7 @@
 
     <string name="settings_network">ネットワーク</string>
     <string name="settings_unmetered">Wi‑Fi 接続時のみダウンロード</string>
-    <string name="settings_unmetered_detail">自動変更ではモバイルデータを使いません</string>
+    <string name="settings_unmetered_detail">バックグラウンドのダウンロードではモバイルデータを使いません</string>
 
     <string name="settings_storage">ストレージ</string>
 
@@ -271,14 +265,10 @@
     <plurals name="summary_wallpapers">
         <item quantity="other">%1$d 枚の壁紙</item>
     </plurals>
-    <plurals name="summary_prepared">
-        <item quantity="other">%1$d 枚を事前に用意</item>
-    </plurals>
     <plurals name="summary_saved">
         <item quantity="other">最大 %1$d 枚を保存</item>
     </plurals>
     <string name="summary_pair">%1$s・%2$s</string>
-    <string name="summary_triple">%1$s・%2$s・%3$s</string>
     <string name="source_picker_pixiv">pixivのイラスト</string>
     <string name="source_picker_unsplash">Unsplashの写真</string>
     <string name="problem_pixiv_account">このソースを使うには、pixivにログインしてください</string>
