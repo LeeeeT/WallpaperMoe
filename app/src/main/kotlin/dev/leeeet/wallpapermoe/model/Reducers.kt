@@ -35,6 +35,14 @@ fun AppData.withSource(draft: Source): AppData {
     return copy(sources = next, states = states - stale, next = if (stale.isEmpty()) this.next else emptyMap()).normalized()
 }
 
+fun AppData.withCopy(id: String, copyId: String): AppData {
+    val index = sources.indexOfFirst { it.id == id }
+    if (index < 0) return this
+    val original = sources[index]
+    val copy = original.copy(id = copyId, name = sources.copyName(original.name))
+    return copy(sources = sources.toMutableList().apply { add(index + 1, copy) })
+}
+
 fun AppData.withoutSource(id: String): AppData =
     copy(sources = sources.filterNot { it.id == id }).normalized()
 

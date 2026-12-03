@@ -241,6 +241,16 @@ fun List<Source>.generatedName(base: String): String {
     return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first { it !in taken }
 }
 
+private val numberedName = Regex("""(.*\S) ([1-9]\d{0,8})""")
+
+fun List<Source>.copyName(name: String): String {
+    val taken = mapTo(HashSet(), Source::name)
+    val match = numberedName.matchEntire(name)
+    val base = match?.groupValues?.get(1) ?: name
+    val first = match?.groupValues?.get(2)?.toInt()?.plus(1) ?: 2
+    return generateSequence(first) { it + 1 }.map { "$base $it" }.first { it !in taken }
+}
+
 enum class Problem {
     NAME_TAKEN,
     WALLHAVEN_CATEGORY,

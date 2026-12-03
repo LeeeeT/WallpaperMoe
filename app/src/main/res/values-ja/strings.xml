@@ -8,6 +8,7 @@
     <string name="action_choose_source">ソースを選択</string>
     <string name="action_close">閉じる</string>
     <string name="action_create_first_source">最初のソースを作成</string>
+    <string name="action_duplicate">複製</string>
     <string name="action_delete">削除</string>
     <string name="action_discard">破棄</string>
     <string name="action_keep_editing">編集を続ける</string>

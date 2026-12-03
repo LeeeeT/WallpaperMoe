@@ -112,6 +112,7 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
                                 modifier = Modifier.animateItem(),
                                 onOpen = { open(Route.Editor(source.id, source.recipe.kind)) },
                                 onPlace = { model.place(source.id, it) },
+                                onCopy = { model.copySource(source.id) },
                                 onDelete = { deleting = source.id },
                             )
                         }
@@ -135,6 +136,7 @@ fun StudioScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
                                 },
                                 onOpen = { open(Route.Editor(source.id, source.recipe.kind)) },
                                 onPlace = { model.place(source.id, it) },
+                                onCopy = { model.copySource(source.id) },
                                 onDelete = { deleting = source.id },
                             )
                         }
@@ -175,6 +177,7 @@ private fun StudioItem(
     shapes: ListItemShapes,
     onOpen: () -> Unit,
     onPlace: (Placement) -> Unit,
+    onCopy: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     overline: String? = null,
@@ -194,7 +197,7 @@ private fun StudioItem(
         trailingContent = {
             Row(Modifier.iconBounds(), verticalAlignment = Alignment.CenterVertically) {
                 handle?.invoke()
-                SourceMenu(source.name, onPlace, onDelete)
+                SourceMenu(source.name, onPlace, onCopy, onDelete)
             }
         },
     ) { Text(source.name) }
@@ -211,12 +214,16 @@ private fun AppData.inUse(): List<Pair<String, Int>> {
 }
 
 @Composable
-private fun SourceMenu(name: String, onPlace: (Placement) -> Unit, onDelete: () -> Unit) {
+private fun SourceMenu(name: String, onPlace: (Placement) -> Unit, onCopy: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val placements = listOf(
         Placement.HOME to R.string.studio_use_home,
         Placement.LOCK to R.string.studio_use_lock,
         Placement.BOTH to R.string.studio_use_both,
+    )
+    val actions = listOf(
+        Triple(R.string.action_duplicate, R.drawable.ic_content_copy, onCopy),
+        Triple(R.string.action_delete, R.drawable.ic_delete, onDelete),
     )
     Box {
         IconAction(R.drawable.ic_more_vert, stringResource(R.string.action_more_named, name), onClick = { open = true })
@@ -235,15 +242,17 @@ private fun SourceMenu(name: String, onPlace: (Placement) -> Unit, onDelete: () 
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_delete)) },
-                    shape = MenuDefaults.itemShape(0, 1).shape,
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(MenuDefaults.LeadingIconSize)) },
-                    onClick = {
-                        open = false
-                        onDelete()
-                    },
-                )
+                actions.forEachIndexed { index, (label, icon, action) ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(label)) },
+                        shape = MenuDefaults.itemShape(index, actions.size).shape,
+                        leadingIcon = { Icon(painterResource(icon), null, Modifier.size(MenuDefaults.LeadingIconSize)) },
+                        onClick = {
+                            open = false
+                            action()
+                        },
+                    )
+                }
             }
         }
     }

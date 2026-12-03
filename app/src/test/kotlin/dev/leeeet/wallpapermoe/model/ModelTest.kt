@@ -24,6 +24,21 @@ class ModelTest {
     }
 
     @Test
+    fun `a copy goes below the original with the next free number`() {
+        val filled = data.copy(states = mapOf("k" to SourceState(prepared = listOf(image("a")))))
+        val copied = filled.withCopy("k", "k2")
+        assertEquals(listOf("w", "k", "k2", "c"), copied.sources.map(Source::id))
+        assertEquals(Source("k2", "ready 2", ready.recipe), copied.source("k2"))
+        assertNull(copied.states["k2"])
+        assertEquals("c", copied.home.sourceId)
+        assertEquals("ready 3", copied.withCopy("k2", "k3").source("k3")?.name)
+        assertEquals("ready 4", copied.withCopy("k2", "k3").withCopy("k2", "k4").source("k4")?.name)
+        val named = listOf(Source("a", "Area 51", Recipe.Wallhaven()), Source("b", "Area 52", Recipe.Wallhaven()))
+        assertEquals("Area 53", named.copyName("Area 51"))
+        assertEquals(copied, copied.withCopy("missing", "x"))
+    }
+
+    @Test
     fun `a recipe change resets the source and its dependents`() {
         val state = SourceState(prepared = listOf(image("a")))
         val filled = data.copy(states = mapOf("w" to state, "k" to state, "c" to state))

@@ -13,27 +13,29 @@ import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Appearance
 import dev.leeeet.wallpapermoe.model.Frequency
 import dev.leeeet.wallpapermoe.model.Image
+import dev.leeeet.wallpapermoe.model.Placement
 import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.model.blobs
-import dev.leeeet.wallpapermoe.model.Placement
 import dev.leeeet.wallpapermoe.model.placing
 import dev.leeeet.wallpapermoe.model.withActiveFeed
 import dev.leeeet.wallpapermoe.model.withAppearance
+import dev.leeeet.wallpapermoe.model.withCopy
 import dev.leeeet.wallpapermoe.model.withFavorite
 import dev.leeeet.wallpapermoe.model.withFavoriteAt
 import dev.leeeet.wallpapermoe.model.withFavoriteOrder
 import dev.leeeet.wallpapermoe.model.withFeed
+import dev.leeeet.wallpapermoe.model.withPixiv
 import dev.leeeet.wallpapermoe.model.withSource
 import dev.leeeet.wallpapermoe.model.withSourceOrder
-import dev.leeeet.wallpapermoe.model.withPixiv
 import dev.leeeet.wallpapermoe.model.withoutSource
-import dev.leeeet.wallpapermoe.source.Pandora
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Sharing
+import dev.leeeet.wallpapermoe.source.Pandora
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -97,6 +99,8 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
         graph.store.update { it.placing(sourceId, placement) }
         graph.changer.start()
     }
+
+    fun copySource(id: String) = edit { it.withCopy(id, UUID.randomUUID().toString()) }
 
     fun deleteSource(id: String) = edit { it.withoutSource(id) }
 
