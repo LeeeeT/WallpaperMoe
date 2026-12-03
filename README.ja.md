@@ -9,9 +9,9 @@
 
 Wallpaper Moe は自動で切り替わるライブ壁紙です。オンラインのコレクション、端末のフォルダ、またはお気に入りから壁紙を取得します。切り替えは画面が消灯したときに行われます。頻度は「消灯するたび」から「1 日に 1 回まで」の間で選べます。
 
-| きょう | スタジオ | お気に入り |
-| :---: | :---: | :---: |
-| ![現在の壁紙と履歴が表示された「きょう」画面](fastlane/metadata/android/ja/images/phoneScreenshots/1.png) | ![壁紙のソースが並ぶスタジオ画面](fastlane/metadata/android/ja/images/phoneScreenshots/2.png) | ![並べ替えできるお気に入り](fastlane/metadata/android/ja/images/phoneScreenshots/3.png) |
+| きょう | ホーム画面の設定 | ソースを追加 | pixiv | Wallhaven |
+| :---: | :---: | :---: | :---: | :---: |
+| ![現在の壁紙と履歴が表示された「きょう」画面](fastlane/metadata/android/ja/images/phoneScreenshots/1.png) | ![明るさ、コントラスト、ぼかし、視差効果を設定できるホーム画面の設定](fastlane/metadata/android/ja/images/phoneScreenshots/2.png) | ![追加できるソースの種類の一覧](fastlane/metadata/android/ja/images/phoneScreenshots/3.png) | ![pixiv ソースの設定](fastlane/metadata/android/ja/images/phoneScreenshots/4.png) | ![Wallhaven ソースの設定](fastlane/metadata/android/ja/images/phoneScreenshots/5.png) |
 
 ## 機能
 

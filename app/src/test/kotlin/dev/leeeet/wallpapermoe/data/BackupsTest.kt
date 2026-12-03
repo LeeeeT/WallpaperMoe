@@ -4,6 +4,7 @@ import dev.leeeet.wallpapermoe.Fixture
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Appearance
 import dev.leeeet.wallpapermoe.model.Feed
+import dev.leeeet.wallpapermoe.model.Frequency
 import dev.leeeet.wallpapermoe.model.PixivAccount
 import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Source
@@ -72,16 +73,34 @@ class BackupsTest {
     }
 
     @Test
-    fun `a backup from an older version is rejected`() = fixture("to").use { to ->
-        to.open(AppData(sources = sources))
+    fun `a backup from version 2 keeps its sources and settings`() = fixture("to").use { to ->
+        to.open(AppData(sources = sources, wallhavenKey = "mine"))
         val old = ByteArrayOutputStream().also { output ->
             ZipOutputStream(output).use { zip ->
                 zip.putNextEntry(ZipEntry("backup.json"))
-                zip.write("""{"version":1,"sources":[{"id":"k","name":"Keep ready","recipe":{"type":"keep_ready","sourceId":"w","save":null}}]}""".encodeToByteArray())
+                zip.write(Version2.BACKUP.encodeToByteArray())
                 zip.closeEntry()
             }
         }.toByteArray()
-        assertThrows(IOException::class.java) { runBlocking { Backups(to.store, to.blobs).import(old.inputStream()) } }
+        runBlocking { Backups(to.store, to.blobs).import(old.inputStream()) }
+        val data = runBlocking { to.store.current() }
+        assertEquals(Version2.UPGRADED_SOURCES, data.sources)
+        assertEquals(Feed(Version2.NEKOS_BEST), data.home)
+        assertEquals(Feed("m1", Frequency.HOURLY), data.lock)
+        assertEquals("mine", data.wallhavenKey)
+    }
+
+    @Test
+    fun `a backup that is not valid changes nothing`() = fixture("to").use { to ->
+        to.open(AppData(sources = sources))
+        val broken = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("backup.json"))
+                zip.write("""{"version":1,"sources":[{"id":"x"}]}""".encodeToByteArray())
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        assertThrows(IOException::class.java) { runBlocking { Backups(to.store, to.blobs).import(broken.inputStream()) } }
         assertEquals(sources, runBlocking { to.store.current() }.sources)
     }
 }

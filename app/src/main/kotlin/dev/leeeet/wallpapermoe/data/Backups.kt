@@ -16,7 +16,6 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 
 @Serializable
 private data class Backup(
@@ -69,8 +68,8 @@ class Backups(private val store: Store, private val blobs: Blobs) {
                     when {
                         entry.isDirectory -> Unit
                         entry.name == MANIFEST -> backup = try {
-                            moeJson.decodeFromString<Backup>(zip.readBytes().decodeToString())
-                        } catch (e: SerializationException) {
+                            decodeUpgraded<Backup>(zip.readBytes().decodeToString())
+                        } catch (e: IllegalArgumentException) {
                             throw IOException("The backup is not valid", e)
                         }
                         entry.name.startsWith(BLOBS) -> installed += blobs.install(pins, Unclosed(zip)).hash

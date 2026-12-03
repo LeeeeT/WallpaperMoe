@@ -9,9 +9,9 @@
 
 Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from online collections, from a folder on your device, or from your favorites. A change occurs when the screen goes off: each time, or at most each hour, each 6 hours or each day.
 
-| Today | Studio | Favorites |
-| :---: | :---: | :---: |
-| ![Today screen with the current wallpaper and history](fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Studio screen with wallpaper sources](fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![Favorites that you can put in order](fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) |
+| Today | Home screen settings | Add a source | pixiv | Wallhaven |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Today screen with the current wallpaper and history](fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Home screen settings with brightness, contrast, blur and parallax](fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![List of the source types that you can add](fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) | ![Settings of a pixiv source](fastlane/metadata/android/en-US/images/phoneScreenshots/4.png) | ![Settings of a Wallhaven source](fastlane/metadata/android/en-US/images/phoneScreenshots/5.png) |
 
 ## Features
 

@@ -7,6 +7,7 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.blobs
+import dev.leeeet.wallpapermoe.model.normalized
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 val moeJson = Json {
@@ -78,8 +78,8 @@ class Store(file: File, initial: AppData, private val blobs: Blobs, scope: Corou
 private class AppDataSerializer(override val defaultValue: AppData) : Serializer<AppData> {
 
     override suspend fun readFrom(input: InputStream): AppData = try {
-        moeJson.decodeFromString(input.readBytes().decodeToString())
-    } catch (e: SerializationException) {
+        decodeUpgraded<AppData>(input.readBytes().decodeToString()).normalized()
+    } catch (e: IllegalArgumentException) {
         throw CorruptionException("The state file is not valid", e)
     }
 

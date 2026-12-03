@@ -9,9 +9,9 @@
 
 Wallpaper Moe 是一款会自动更换的动态壁纸。它从在线图库、本机文件夹或你的收藏中获取壁纸。更换在息屏时进行，频率可以是每次息屏，也可以是最多每小时、每 6 小时或每天一次。
 
-| 今天 | 工作室 | 收藏 |
-| :---: | :---: | :---: |
-| ![显示当前壁纸和历史记录的“今天”页面](fastlane/metadata/android/zh-CN/images/phoneScreenshots/1.png) | ![列出壁纸来源的工作室页面](fastlane/metadata/android/zh-CN/images/phoneScreenshots/2.png) | ![可以排序的收藏](fastlane/metadata/android/zh-CN/images/phoneScreenshots/3.png) |
+| 今天 | 主屏幕设置 | 添加来源 | pixiv | Wallhaven |
+| :---: | :---: | :---: | :---: | :---: |
+| ![显示当前壁纸和历史记录的“今天”页面](fastlane/metadata/android/zh-CN/images/phoneScreenshots/1.png) | ![可调整亮度、对比度、模糊和视差效果的主屏幕设置](fastlane/metadata/android/zh-CN/images/phoneScreenshots/2.png) | ![可添加的来源类型列表](fastlane/metadata/android/zh-CN/images/phoneScreenshots/3.png) | ![pixiv 来源的设置](fastlane/metadata/android/zh-CN/images/phoneScreenshots/4.png) | ![Wallhaven 来源的设置](fastlane/metadata/android/zh-CN/images/phoneScreenshots/5.png) |
 
 ## 功能
 
