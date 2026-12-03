@@ -28,15 +28,15 @@ Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from o
 
 | Source | What it does |
 | --- | --- |
-| **Wallhaven** | Searches wallhaven.cc by text, category, purity, aspect ratio and order. |
-| **pixiv** | Gets illustrations from a ranking, from the artists that you follow, from your bookmarks, from your recommendations, from one artist or from a tag search. You select the content levels and the aspect ratio, and you can hide AI-generated works. You must sign in to pixiv. |
-| **Unsplash** | Gets random photos for a search or from the Wallpapers topic, in the aspect ratio that you select. |
-| **Nekos.best** | Gets anime artwork from the kinds that you select, at random or in turn. |
-| **Pandora** | Gets images from Xiaomi's public wallpaper channels. |
-| **Device folder** | Uses the images in a folder on your device and in its subfolders. |
-| **Favorites** | Uses the wallpapers that you marked with a heart, at random or in your order. |
 | **Keep ready** | Prepares wallpapers before a change, saves wallpapers for later, or both, for a different source. |
 | **Combine** | Uses two or more sources at random, in turn, or as fallbacks. |
+| **Nekos.best** | Gets anime artwork from the kinds that you select, at random or in turn. |
+| **pixiv** | Gets illustrations from a ranking, from the artists that you follow, from your bookmarks, from your recommendations, from one artist or from a tag search. You select the content levels and the aspect ratio, and you can hide AI-generated works. You must sign in to pixiv. |
+| **Wallhaven** | Searches wallhaven.cc by text, category, purity, aspect ratio and order. |
+| **Unsplash** | Gets random photos for a search or from the Wallpapers topic, in the aspect ratio that you select. |
+| **Pandora** | Gets images from Xiaomi's public wallpaper channels. |
+| **Favorites** | Uses the wallpapers that you marked with a heart, at random or in your order. |
+| **Device folder** | Uses the images in a folder on your device and in its subfolders. |
 
 ## Install
 

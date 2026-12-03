@@ -13,15 +13,15 @@ Features
 
 Sources
 
-- Wallhaven searches wallhaven.cc by text, category, purity, aspect ratio and order.
-- pixiv gets illustrations from a ranking, the artists that you follow, your bookmarks, your recommendations, one artist or a tag search. You must sign in to pixiv.
-- Unsplash gets random photos for a search or from the Wallpapers topic.
-- Nekos.best gets anime artwork from the kinds that you select.
-- Pandora gets images from Xiaomi's public wallpaper channels.
-- Device folder uses the images in a folder on your device.
-- Favorites uses the wallpapers that you marked with a heart, at random or in your order.
 - Keep ready prepares wallpapers before a change, saves wallpapers for later, or both.
 - Combine uses two or more sources at random, in turn, or as fallbacks.
+- Nekos.best gets anime artwork from the kinds that you select.
+- pixiv gets illustrations from a ranking, the artists that you follow, your bookmarks, your recommendations, one artist or a tag search. You must sign in to pixiv.
+- Wallhaven searches wallhaven.cc by text, category, purity, aspect ratio and order.
+- Unsplash gets random photos for a search or from the Wallpapers topic.
+- Pandora gets images from Xiaomi's public wallpaper channels.
+- Favorites uses the wallpapers that you marked with a heart, at random or in your order.
+- Device folder uses the images in a folder on your device.
 
 Privacy
 

@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Source(val id: String, val name: String, val recipe: Recipe)
 
-enum class Kind { WALLHAVEN, PIXIV, UNSPLASH, NEKOS_BEST, PANDORA, FOLDER, FAVORITES, KEEP_READY, COMBINE }
+enum class Kind { KEEP_READY, COMBINE, NEKOS_BEST, PIXIV, WALLHAVEN, UNSPLASH, PANDORA, FAVORITES, FOLDER }
 
 @Serializable
 enum class Pick { RANDOM, IN_TURN }

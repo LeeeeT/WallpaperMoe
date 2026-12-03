@@ -249,23 +249,11 @@ private fun SourceMenu(name: String, onPlace: (Placement) -> Unit, onDelete: () 
     }
 }
 
-private val creatable = listOf(
-    Kind.KEEP_READY,
-    Kind.COMBINE,
-    Kind.FAVORITES,
-    Kind.FOLDER,
-    Kind.WALLHAVEN,
-    Kind.PIXIV,
-    Kind.UNSPLASH,
-    Kind.NEKOS_BEST,
-    Kind.PANDORA,
-)
-
 @Composable
 fun KindSheet(title: String, onPick: (Kind) -> Unit, onDismiss: () -> Unit) {
     MoeSheet(title, onDismiss) {
         SheetList {
-            segmentedItems(creatable) { kind, shapes ->
+            segmentedItems(Kind.entries) { kind, shapes ->
                 SourceItem(kind, stringResource(kind.label), stringResource(kind.pickerDetail), shapes, onClick = { onPick(kind) })
             }
         }
