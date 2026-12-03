@@ -1,7 +1,5 @@
 package dev.leeeet.wallpapermoe.data
 
-import android.content.Context
-import android.net.Uri
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Appearance
 import dev.leeeet.wallpapermoe.model.Feed
@@ -10,6 +8,8 @@ import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.model.normalized
 import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -31,8 +31,8 @@ private data class Backup(
     val favorites: List<Image> = emptyList(),
 )
 
-class Backups(private val context: Context, private val store: Store, private val blobs: Blobs) {
-    suspend fun export(target: Uri) = withContext(Dispatchers.IO) {
+class Backups(private val store: Store, private val blobs: Blobs) {
+    suspend fun export(output: OutputStream) = withContext(Dispatchers.IO) {
         store.pinned { pins ->
             val data = store.current()
             val favorites = data.favorites.filter { blobs.hold(pins, it.blob) }
@@ -46,7 +46,6 @@ class Backups(private val context: Context, private val store: Store, private va
                 unmeteredOnly = data.unmeteredOnly,
                 favorites = favorites,
             )
-            val output = context.contentResolver.openOutputStream(target, "wt") ?: throw IOException("The file cannot be written")
             ZipOutputStream(output.buffered()).use { zip ->
                 zip.putNextEntry(ZipEntry(MANIFEST))
                 zip.write(moeJson.encodeToString(backup).encodeToByteArray())
@@ -60,11 +59,10 @@ class Backups(private val context: Context, private val store: Store, private va
         }
     }
 
-    suspend fun import(source: Uri) = withContext(Dispatchers.IO) {
+    suspend fun import(input: InputStream) = withContext(Dispatchers.IO) {
         store.pinned { pins ->
             var backup: Backup? = null
             val installed = HashSet<String>()
-            val input = context.contentResolver.openInputStream(source) ?: throw IOException("The file cannot be read")
             ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break

@@ -1,6 +1,5 @@
 package dev.leeeet.wallpapermoe.model
 
-import dev.leeeet.wallpapermoe.data.moeJson
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -222,22 +221,6 @@ class ModelTest {
     fun `sources survive serialization`() {
         val json = Json { encodeDefaults = true }
         assertEquals(data, json.decodeFromString<AppData>(json.encodeToString(data)))
-    }
-
-    @Test
-    fun `stored keep ready sources load as save for later`() {
-        val stored = """
-            {"sources":[
-              {"id":"k","name":"Keep ready","recipe":{"type":"keep_ready","sourceId":"w","save":null,"prepare":{"count":3}}},
-              {"id":"s","name":"Saved","recipe":{"type":"keep_ready","sourceId":"w","save":{"count":20,"refresh":"DAILY"},"prepare":null}}
-            ],
-            "next":{"HOME":{"id":"n","blob":"b","mime":"image/png","width":1,"height":1,"bytes":1,"provider":"WALLHAVEN"}},
-            "states":{"k":{"prepared":[]}}}
-        """
-        val loaded = moeJson.decodeFromString<AppData>(stored)
-        assertEquals(Recipe.SaveForLater("w", save = null), loaded.source("k")?.recipe)
-        assertEquals(Recipe.SaveForLater("w", Save(20, Refresh.DAILY)), loaded.source("s")?.recipe)
-        assertTrue(loaded.prepared.isEmpty())
     }
 
     @Test

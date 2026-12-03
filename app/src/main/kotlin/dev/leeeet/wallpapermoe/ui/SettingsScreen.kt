@@ -25,7 +25,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,13 +43,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.PixivAccount
 
 @Composable
 fun SettingsScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
-    val storage by model.storage.collectAsState()
+    val storage by model.storage.collectAsStateWithLifecycle()
     var importing by rememberSaveable { mutableStateOf<String?>(null) }
     val fileName = stringResource(R.string.backup_file_name)
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { target ->

@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -29,6 +28,7 @@ import android.view.animation.PathInterpolator
 import dev.leeeet.wallpapermoe.MoeApp
 import dev.leeeet.wallpapermoe.model.Appearance
 import dev.leeeet.wallpapermoe.model.Screen
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -327,7 +327,9 @@ class MoeWallpaperService : WallpaperService() {
             decoding[view] = scope.launch {
                 val frame = try {
                     decodeFrame(graph.blobs.file(view.blob), width, height, view.extra, view.rtl)
-                } catch (e: java.io.IOException) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     Log.w(TAG, "The wallpaper image cannot be decoded", e)
                     failed += view
                     decoding -= view
@@ -361,9 +363,19 @@ class MoeWallpaperService : WallpaperService() {
             val frame = frames.entries.firstOrNull { it.key.blob == key.blob }?.value ?: return
             if (key in palettes || painting[key]?.isActive == true) return
             painting[key] = scope.launch {
-                palettes[key] = frame.colors(key.appearance)
+                val palette = try {
+                    frame.colors(key.appearance)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "The wallpaper colors cannot be computed", e)
+                    null
+                }
                 painting -= key
-                updateColors()
+                if (palette != null) {
+                    palettes[key] = palette
+                    updateColors()
+                }
             }
         }
 
@@ -400,7 +412,7 @@ class MoeWallpaperService : WallpaperService() {
         }
 
         private fun render(canvas: Canvas, target: Scene, fraction: Float) {
-            canvas.drawColor(PLACEHOLDER)
+            canvas.drawColor(BACKDROP)
             val start = from
             when {
                 start == null || fraction >= 1f || start == target -> layer(canvas, front, target.view, target.appearance, 1f)
@@ -445,7 +457,6 @@ class MoeWallpaperService : WallpaperService() {
     companion object {
         private const val TAG = "WallpaperMoe"
         private const val TRANSITION_MS = 450L
-        private val PLACEHOLDER = Color.rgb(16, 16, 20)
         private val EASING = PathInterpolator(0.2f, 0f, 0f, 1f)
         private val DARK_STATES = setOf(Display.STATE_OFF, Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND, Display.STATE_ON_SUSPEND)
 

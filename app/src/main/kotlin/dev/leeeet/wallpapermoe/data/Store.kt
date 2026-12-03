@@ -24,7 +24,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 val moeJson = Json {
-    ignoreUnknownKeys = true
     encodeDefaults = true
 }
 

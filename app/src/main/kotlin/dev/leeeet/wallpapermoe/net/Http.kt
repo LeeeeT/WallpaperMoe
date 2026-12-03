@@ -23,17 +23,17 @@ import okhttp3.Response
 
 class HttpException(val code: Int, val body: String) : IOException("HTTP $code")
 
-class Http {
+class Http(
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .build(),
+) {
     val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
     }
-
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .callTimeout(90, TimeUnit.SECONDS)
-        .build()
 
     suspend fun text(url: HttpUrl, headers: Map<String, String> = emptyMap()): String =
         call(Request.Builder().url(url), headers)

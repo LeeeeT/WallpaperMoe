@@ -268,6 +268,7 @@ fun KindSheet(title: String, onPick: (Kind) -> Unit, onDismiss: () -> Unit) {
         }
     }
 }
+
 @Composable
 fun DeleteSourceDialog(source: Source, data: AppData, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val users = data.sources.users(source.id)

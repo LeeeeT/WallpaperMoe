@@ -11,6 +11,7 @@ import dev.leeeet.wallpapermoe.model.Pick
 import dev.leeeet.wallpapermoe.model.Provider
 import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Saved
+import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.model.Sorting
 import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.model.withState
@@ -28,7 +29,6 @@ sealed interface Failure {
     data class Download(val provider: Provider) : Failure
     data object FolderDenied : Failure
     data object FavoritesEmpty : Failure
-    data object NothingSaved : Failure
     data object Metered : Failure
     data object Storage : Failure
     data object Unexpected : Failure
@@ -46,13 +46,13 @@ class Sampler(
     private val nekosBest: NekosBest,
     private val pandora: Pandora,
     private val folders: Folders,
-    private val cover: suspend () -> Cover,
+    private val cover: suspend (Screen) -> Cover,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private class Request(val pins: Blobs.Pins, val online: Boolean)
+    private class Request(val screen: Screen, val pins: Blobs.Pins, val online: Boolean)
 
-    suspend fun sample(sourceId: String, pins: Blobs.Pins, online: Boolean): Image =
-        guarded { sample(sourceId, Request(pins, online), depth = 0) }
+    suspend fun sample(screen: Screen, sourceId: String, pins: Blobs.Pins, online: Boolean): Image =
+        guarded { sample(sourceId, Request(screen, pins, online), depth = 0) }
 
     private suspend fun sample(sourceId: String, request: Request, depth: Int): Image {
         if (depth > MAX_DEPTH) throw SampleException(Failure.Unexpected)
@@ -102,7 +102,6 @@ class Sampler(
         val data = store.current()
         val account = data.pixiv ?: throw SampleException(Failure.SignIn(Provider.PIXIV))
         val recipe = saved.forAccount(account)
-        val cover = cover()
         val cursors = data.state(source.id).cursors
         val reached = HashMap<String, String>()
         val found = pixiv.starts(recipe, account).map { start ->
@@ -111,7 +110,7 @@ class Sampler(
             var accepted: List<Candidate>
             do {
                 val page = provider(Provider.PIXIV) { pixiv.page(url) }
-                accepted = page.works.filter { recipe.accepts(it, cover) }.map(PixivWork::candidate)
+                accepted = page.works.filter { recipe.accepts(it) }.map(PixivWork::candidate)
                 url = page.next ?: start
                 pages++
             } while (accepted.isEmpty() && page.next != null && pages < PIXIV_PAGES)
@@ -126,7 +125,7 @@ class Sampler(
     private suspend fun unsplash(source: Source, recipe: Recipe.Unsplash, request: Request): Image {
         if (!request.online) throw SampleException(Failure.Metered)
         val candidate = queued(source.id) ?: run {
-            val found = provider(Provider.UNSPLASH) { unsplash.random(recipe, cover()) }
+            val found = provider(Provider.UNSPLASH) { unsplash.random(recipe, cover(request.screen)) }
             store.update { it.withState(source.id) { state -> state.copy(candidates = found.drop(1)) } }
             found.firstOrNull() ?: throw SampleException(Failure.Empty(Provider.UNSPLASH))
         }
@@ -186,20 +185,15 @@ class Sampler(
 
     private suspend fun saveForLater(source: Source, recipe: Recipe.SaveForLater, request: Request, depth: Int): Image {
         val input = recipe.sourceId ?: throw SampleException(Failure.NoSource)
-        val save = recipe.save ?: return sample(input, request, depth + 1)
+        val save = recipe.save
         val saved = store.current().state(source.id).saved
         val newest = saved.maxOfOrNull(Saved::savedAt)
         val time = now()
         val refreshMs = save.refresh.hours * 3_600_000L
         val due = refreshMs > 0 && newest != null && (time < newest || time - newest >= refreshMs)
         if (saved.size < save.count || due) {
-            val fresh = try {
-                sample(input, request, depth + 1)
-            } catch (e: SampleException) {
-                if (e.failure == Failure.Unexpected || saved.isEmpty()) throw e
-                null
-            }
-            if (fresh != null) {
+            try {
+                val fresh = sample(input, request, depth + 1)
                 store.update { data ->
                     data.withState(source.id) { state ->
                         val kept = state.saved.filterNot { it.image.id == fresh.id } + Saved(fresh, time)
@@ -207,9 +201,10 @@ class Sampler(
                     }
                 }
                 return fresh
+            } catch (e: SampleException) {
+                if (e.failure == Failure.Unexpected || saved.isEmpty()) throw e
             }
         }
-        if (saved.isEmpty()) throw SampleException(Failure.NothingSaved)
         return held(saved[turn(source.id, saved.size)].image, request)
     }
 

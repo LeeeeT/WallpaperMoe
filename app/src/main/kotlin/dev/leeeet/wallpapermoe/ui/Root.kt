@@ -5,6 +5,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -36,8 +37,12 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import dev.leeeet.wallpapermoe.R
+import dev.leeeet.wallpapermoe.service.Status
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 val LocalSnackbar = staticCompositionLocalOf { SnackbarHostState() }
 
@@ -55,7 +60,22 @@ fun MoeRoot(model: MoeViewModel = viewModel()) {
     }
     LaunchedEffect(Unit) {
         model.messages.receiveAsFlow().collectLatest { message ->
-            snackbar.showSnackbar(resources.getString(message.text))
+            when (message) {
+                is Message.Note -> snackbar.showSnackbar(resources.getString(message.text))
+                is Message.ChangeFailed -> coroutineScope {
+                    val retried = launch {
+                        model.status.first { it[message.screen] == Status.Working }
+                        snackbar.currentSnackbarData?.dismiss()
+                    }
+                    val result = snackbar.showSnackbar(
+                        message.failure.message(resources),
+                        actionLabel = resources.getString(R.string.action_try_again),
+                        withDismissAction = true,
+                    )
+                    retried.cancel()
+                    if (result == SnackbarResult.ActionPerformed) model.changeNow(message.screen)
+                }
+            }
         }
     }
 

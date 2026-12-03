@@ -17,11 +17,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 data class Cover(val width: Int, val height: Int) {
-    fun enlargement(imageWidth: Int, imageHeight: Int): Float =
-        if (imageWidth <= 0 || imageHeight <= 0) Float.POSITIVE_INFINITY else max(width.toFloat() / imageWidth, height.toFloat() / imageHeight)
-
-    companion object {
-        const val MAX_ENLARGEMENT = 1.5f
+    fun scaledWidth(imageWidth: Int, imageHeight: Int): Int {
+        if (imageWidth <= 0 || imageHeight <= 0) return width
+        val scale = max(width.toDouble() / imageWidth, height.toDouble() / imageHeight)
+        return if (scale < 1.0) ceil(imageWidth * scale).toInt() else imageWidth
     }
 }
 
@@ -53,10 +52,8 @@ class Unsplash(private val http: Http) {
         fun candidate(cover: Cover): Candidate? {
             if (id.isBlank() || premium || plus) return null
             val raw = urls.raw?.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: return null
-            val enlargement = cover.enlargement(width, height)
-            val target = if (enlargement < 1f) ceil(width * enlargement).toInt() else width
             val url = raw.newBuilder()
-                .addQueryParameter("w", target.toString())
+                .addQueryParameter("w", cover.scaledWidth(width, height).toString())
                 .addQueryParameter("fm", "jpg")
                 .addQueryParameter("q", "85")
                 .build()
@@ -185,7 +182,7 @@ class Pandora(
     private var channels: List<Listing>? = null
 
     suspend fun channels(): List<Listing> = channels ?: run {
-        val body = get("/api/a1/gallery/index", emptyMap(), screenWidth())
+        val body = get("/api/a1/gallery/index", emptyMap())
         http.json.decodeFromString<Index>(body).items.mapNotNull { item ->
             val id = item.tagId?.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val name = item.name?.takeIf(String::isNotBlank) ?: return@mapNotNull null
@@ -194,24 +191,23 @@ class Pandora(
     }
 
     suspend fun image(channels: List<Channel>): Candidate? {
-        val width = screenWidth()
         val parameters = mapOf("page_size" to "1", "channel_id" to channels.joinToString(",", transform = Channel::id))
-        val body = get("/api/a1/lock/lock_view", parameters, width)
+        val body = get("/api/a1/lock/lock_view", parameters)
         return http.json.decodeFromString<LockView>(body).items.firstNotNullOfOrNull { item ->
             val id = item.id?.takeIf(String::isNotBlank) ?: return@firstNotNullOfOrNull null
             if (item.type != "image") return@firstNotNullOfOrNull null
-            item.images.firstNotNullOfOrNull { it.location?.url(width) }?.let { Candidate(id, it) }
+            item.images.firstNotNullOfOrNull { it.location?.url() }?.let { Candidate(id, it) }
         }
     }
 
-    private suspend fun get(path: String, parameters: Map<String, String>, width: Int): String {
+    private suspend fun get(path: String, parameters: Map<String, String>): String {
         val url = "https://w.pandora.xiaomi.com$path".toHttpUrl().newBuilder().apply {
             parameters.forEach(::addQueryParameter)
             addQueryParameter("_vcode", BuildConfig.VERSION_CODE.toString())
             addQueryParameter("_vname", BuildConfig.VERSION_NAME)
             addQueryParameter("_fver", "20160831")
             addQueryParameter("_locale", locale())
-            addQueryParameter("_res", width.toString())
+            addQueryParameter("_res", screenWidth().toString())
             addQueryParameter("_devid", installId())
             addQueryParameter("_nonce", Random.nextInt().toString())
             addQueryParameter("_ts", (System.currentTimeMillis() / 1000).toString())
@@ -219,10 +215,10 @@ class Pandora(
         return http.text(url)
     }
 
-    private fun Location.url(width: Int): String? {
+    private fun Location.url(): String? {
         val root = root?.takeIf(String::isNotBlank)?.replaceFirst("http://", "https://") ?: return null
         val locator = locator?.takeIf(String::isNotBlank) ?: return null
-        return "${root}webp/w$width/$locator".toHttpUrlOrNull()?.toString()
+        return "${root}webp/w$LARGEST_WIDTH/$locator".toHttpUrlOrNull()?.toString()
     }
 
     @Serializable
@@ -250,4 +246,8 @@ class Pandora(
 
     @Serializable
     private data class Location(val locator: String? = null, @SerialName("url_root") val root: String? = null)
+
+    private companion object {
+        const val LARGEST_WIDTH = 4096
+    }
 }

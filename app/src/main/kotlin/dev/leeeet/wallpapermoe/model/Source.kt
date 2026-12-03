@@ -139,10 +139,10 @@ sealed interface Recipe {
     }
 
     @Serializable
-    @SerialName("keep_ready")
+    @SerialName("save_for_later")
     data class SaveForLater(
         val sourceId: String? = null,
-        val save: Save? = Save(),
+        val save: Save = Save(),
     ) : Recipe {
         override val kind get() = Kind.SAVE_FOR_LATER
     }
@@ -174,6 +174,12 @@ val Recipe.inputs: List<String>
         is Recipe.SaveForLater -> listOfNotNull(sourceId)
         is Recipe.Combine -> sourceIds
         else -> emptyList()
+    }
+
+val Recipe.downloads: Boolean
+    get() = when (this) {
+        is Recipe.Wallhaven, is Recipe.Pixiv, is Recipe.Unsplash, is Recipe.NekosBest, is Recipe.Pandora -> true
+        is Recipe.Folder, is Recipe.Favorites, is Recipe.SaveForLater, is Recipe.Combine -> false
     }
 
 @Serializable
@@ -226,6 +232,8 @@ fun List<Source>.closure(roots: Collection<String>): List<Source> {
     roots.forEach(::visit)
     return seen.map(byId::getValue)
 }
+
+fun List<Source>.downloads(sourceId: String): Boolean = closure(listOf(sourceId)).any { it.recipe.downloads }
 
 fun List<Source>.generatedName(base: String): String {
     val taken = mapTo(HashSet(), Source::name)

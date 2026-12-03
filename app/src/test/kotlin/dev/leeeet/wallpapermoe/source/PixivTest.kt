@@ -18,8 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PixivTest {
-    private val cover = Cover(1080, 2400)
-
     private fun work(
         width: Int = 2000,
         height: Int = 3000,
@@ -33,34 +31,33 @@ class PixivTest {
     @Test
     fun `the content levels follow the restriction and the sanity level`() {
         val safe = Recipe.Pixiv(safe = true)
-        assertTrue(safe.accepts(work(sanity = 2), cover))
-        assertFalse(safe.accepts(work(sanity = 4), cover))
-        assertFalse(safe.accepts(work(restriction = 1), cover))
-        assertTrue(Recipe.Pixiv(safe = false, suggestive = true).accepts(work(sanity = 6), cover))
-        assertTrue(Recipe.Pixiv(safe = false, adult = true).accepts(work(restriction = 1, sanity = 6), cover))
-        assertFalse(Recipe.Pixiv(safe = true, suggestive = true, adult = true).accepts(work(restriction = 2), cover))
+        assertTrue(safe.accepts(work(sanity = 2)))
+        assertFalse(safe.accepts(work(sanity = 4)))
+        assertFalse(safe.accepts(work(restriction = 1)))
+        assertTrue(Recipe.Pixiv(safe = false, suggestive = true).accepts(work(sanity = 6)))
+        assertTrue(Recipe.Pixiv(safe = false, adult = true).accepts(work(restriction = 1, sanity = 6)))
+        assertFalse(Recipe.Pixiv(safe = true, suggestive = true, adult = true).accepts(work(restriction = 2)))
     }
 
     @Test
-    fun `a work must fit the orientation and the screen`() {
+    fun `a work must fit the orientation`() {
         val recipe = Recipe.Pixiv()
-        assertFalse(recipe.accepts(work(width = 3000, height = 2000), cover))
-        assertTrue(recipe.copy(landscape = true).accepts(work(width = 3000, height = 2000), cover))
-        assertTrue(recipe.accepts(work(width = 2000, height = 2000), cover))
-        assertTrue(recipe.accepts(work(width = 800, height = 1600), cover))
-        assertFalse(recipe.accepts(work(width = 700, height = 1500), cover))
+        assertFalse(recipe.accepts(work(width = 3000, height = 2000)))
+        assertTrue(recipe.copy(landscape = true).accepts(work(width = 3000, height = 2000)))
+        assertTrue(recipe.accepts(work(width = 2000, height = 2000)))
+        assertTrue(recipe.accepts(work(width = 700, height = 1500)))
     }
 
     @Test
     fun `filters remove AI works, other work types and works with few bookmarks`() {
         val recipe = Recipe.Pixiv()
-        assertFalse(recipe.accepts(work(ai = true), cover))
-        assertTrue(recipe.copy(hideAi = false).accepts(work(ai = true), cover))
-        assertFalse(recipe.accepts(work(illustration = false), cover))
+        assertFalse(recipe.accepts(work(ai = true)))
+        assertTrue(recipe.copy(hideAi = false).accepts(work(ai = true)))
+        assertFalse(recipe.accepts(work(illustration = false)))
         val search = recipe.copy(feed = PixivFeed.SEARCH, tag = "風景", minBookmarks = 500)
-        assertFalse(search.accepts(work(bookmarks = 499), cover))
-        assertTrue(search.accepts(work(bookmarks = 500), cover))
-        assertTrue(recipe.copy(minBookmarks = 500).accepts(work(bookmarks = 0), cover))
+        assertFalse(search.accepts(work(bookmarks = 499)))
+        assertTrue(search.accepts(work(bookmarks = 500)))
+        assertTrue(recipe.copy(minBookmarks = 500).accepts(work(bookmarks = 0)))
     }
 
     @Test
@@ -108,12 +105,5 @@ class PixivTest {
         val signedIn = data.withPixiv(PixivAccount("2", "me", "token"))
         assertEquals(SourceState(turn = 3), signedIn.state("p"))
         assertEquals(state, signedIn.state("u"))
-    }
-
-    @Test
-    fun `the enlargement is the larger of the two scales`() {
-        assertEquals(1.2f, cover.enlargement(900, 2400), 0.001f)
-        assertEquals(0.5f, cover.enlargement(2160, 4800), 0.001f)
-        assertEquals(Float.POSITIVE_INFINITY, cover.enlargement(0, 100), 0f)
     }
 }

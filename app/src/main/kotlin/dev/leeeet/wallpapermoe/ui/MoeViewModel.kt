@@ -32,6 +32,7 @@ import dev.leeeet.wallpapermoe.model.withSourceOrder
 import dev.leeeet.wallpapermoe.model.withoutSource
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
 import dev.leeeet.wallpapermoe.service.Sharing
+import dev.leeeet.wallpapermoe.source.Failure
 import dev.leeeet.wallpapermoe.source.Pandora
 import java.io.File
 import java.io.IOException
@@ -50,7 +51,11 @@ import kotlinx.coroutines.launch
 
 data class Storage(val shown: Long, val favorites: Long, val ready: Long)
 
-data class Message(@StringRes val text: Int)
+sealed interface Message {
+    data class Note(@StringRes val text: Int) : Message
+
+    data class ChangeFailed(val screen: Screen, val failure: Failure) : Message
+}
 
 class MoeViewModel(application: Application) : AndroidViewModel(application) {
     private val graph = (application as MoeApp).graph
@@ -62,6 +67,12 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
     val active: StateFlow<Boolean> = activeState
     val messages = Channel<Message>(Channel.BUFFERED)
     private val unfavorited = HashMap<String, Image>()
+
+    init {
+        viewModelScope.launch {
+            graph.changer.missed.collect { messages.send(Message.ChangeFailed(it.screen, it.failure)) }
+        }
+    }
 
     val storage: StateFlow<Storage?> = data.filterNotNull()
         .map { data ->
@@ -85,7 +96,9 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
         return ids.mapNotNull(known::get)
     }
 
-    fun changeNow(screen: Screen) = graph.changer.changeNow(screen)
+    fun changeNow(screen: Screen) {
+        graph.changer.changeNow(screen)
+    }
 
     fun chooseSource(screen: Screen, sourceId: String) = write {
         graph.store.update { it.withActiveFeed(screen) { feed -> feed.copy(sourceId = sourceId) } }
@@ -123,16 +136,16 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun signInToPixiv(code: String, verifier: String): Boolean {
         val account = load { graph.pixiv.signIn(code, verifier) }
         if (account == null) {
-            messages.send(Message(R.string.message_sign_in_failed))
+            messages.send(Message.Note(R.string.message_sign_in_failed))
             return false
         }
         return try {
             graph.store.update { it.withPixiv(account) }
             graph.changer.start()
-            messages.send(Message(R.string.message_signed_in))
+            messages.send(Message.Note(R.string.message_signed_in))
             true
         } catch (e: IOException) {
-            messages.send(Message(R.string.message_save_failed))
+            messages.send(Message.Note(R.string.message_save_failed))
             false
         }
     }
@@ -153,11 +166,11 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun show(screen: Screen, image: Image) = write {
         graph.changer.show(screen, image)
-        messages.send(Message(R.string.message_wallpaper_set))
+        messages.send(Message.Note(R.string.message_wallpaper_set))
     }
 
     fun notify(@StringRes text: Int) {
-        messages.trySend(Message(text))
+        messages.trySend(Message.Note(text))
     }
 
     fun shareIntent(image: Image): Intent = sharing.shareIntent(image)
@@ -169,16 +182,18 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: IOException) {
                 R.string.gallery_save_failure
             }
-            messages.send(Message(text))
+            messages.send(Message.Note(text))
         }
     }
 
     fun export(target: Uri) = report(R.string.message_export_done, R.string.message_export_failed) {
-        graph.backups.export(target)
+        val output = getApplication<Application>().contentResolver.openOutputStream(target, "wt") ?: throw IOException("The file cannot be written")
+        graph.backups.export(output)
     }
 
     fun import(source: Uri) = report(R.string.message_import_done, R.string.message_import_failed) {
-        graph.backups.import(source)
+        val input = getApplication<Application>().contentResolver.openInputStream(source) ?: throw IOException("The file cannot be read")
+        graph.backups.import(input)
         graph.changer.start()
     }
 
@@ -198,7 +213,7 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 block()
             } catch (e: IOException) {
-                messages.send(Message(R.string.message_save_failed))
+                messages.send(Message.Note(R.string.message_save_failed))
             }
         }
     }
@@ -213,7 +228,7 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: SecurityException) {
                 failed
             }
-            messages.send(Message(message))
+            messages.send(Message.Note(message))
         }
     }
 

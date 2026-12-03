@@ -1,5 +1,6 @@
 package dev.leeeet.wallpapermoe.ui
 
+import android.content.res.Resources
 import android.icu.text.ListFormatter
 import android.icu.text.NumberFormat
 import android.text.format.Formatter
@@ -161,19 +162,17 @@ val Problem.label: Int
         Problem.INPUT_CYCLE -> R.string.problem_input_cycle
     }
 
-@Composable
-fun Failure.message(): String = when (this) {
-    Failure.NoSource -> stringResource(R.string.failure_no_source)
-    is Failure.SignIn -> stringResource(R.string.failure_sign_in, stringResource(provider.label))
-    is Failure.Unavailable -> stringResource(R.string.failure_unavailable, stringResource(provider.label))
-    is Failure.Empty -> stringResource(R.string.failure_empty, stringResource(provider.label))
-    is Failure.Download -> stringResource(R.string.failure_download, stringResource(provider.label))
-    Failure.FolderDenied -> stringResource(R.string.failure_folder_denied)
-    Failure.FavoritesEmpty -> stringResource(R.string.failure_favorites_empty)
-    Failure.NothingSaved -> stringResource(R.string.failure_nothing_saved)
-    Failure.Metered -> stringResource(R.string.failure_metered)
-    Failure.Storage -> stringResource(R.string.failure_storage)
-    Failure.Unexpected -> stringResource(R.string.failure_unexpected)
+fun Failure.message(resources: Resources): String = when (this) {
+    Failure.NoSource -> resources.getString(R.string.failure_no_source)
+    is Failure.SignIn -> resources.getString(R.string.failure_sign_in, resources.getString(provider.label))
+    is Failure.Unavailable -> resources.getString(R.string.failure_unavailable, resources.getString(provider.label))
+    is Failure.Empty -> resources.getString(R.string.failure_empty, resources.getString(provider.label))
+    is Failure.Download -> resources.getString(R.string.failure_download, resources.getString(provider.label))
+    Failure.FolderDenied -> resources.getString(R.string.failure_folder_denied)
+    Failure.FavoritesEmpty -> resources.getString(R.string.failure_favorites_empty)
+    Failure.Metered -> resources.getString(R.string.failure_metered)
+    Failure.Storage -> resources.getString(R.string.failure_storage)
+    Failure.Unexpected -> resources.getString(R.string.failure_unexpected)
 }
 
 fun String.categoryLabel(): String = replaceFirstChar { it.titlecase(Locale.ROOT) }
@@ -213,7 +212,7 @@ fun Source.summary(data: AppData): String = when (val recipe = recipe) {
     )
     is Recipe.SaveForLater -> {
         val name = data.source(recipe.sourceId)?.name.orEmpty()
-        recipe.save?.let { stringResource(R.string.summary_pair, name, pluralStringResource(R.plurals.summary_saved, it.count, it.count)) } ?: name
+        stringResource(R.string.summary_pair, name, pluralStringResource(R.plurals.summary_saved, recipe.save.count, recipe.save.count))
     }
     is Recipe.Combine -> stringResource(
         recipe.mode.summary,

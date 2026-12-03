@@ -44,7 +44,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +59,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -87,8 +88,8 @@ private enum class PrimaryAction { CREATE_SOURCE, CHOOSE_SOURCE, ACTIVATE, CHANG
 
 @Composable
 fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, select: (Tab) -> Unit) {
-    val statuses by model.status.collectAsState()
-    val active by model.active.collectAsState()
+    val statuses by model.status.collectAsStateWithLifecycle()
+    val active by model.active.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var choosingSource by rememberSaveable { mutableStateOf(false) }
     var clearing by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +151,7 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
                     )
                 }
                 if (status is Status.Failed) {
-                    item { FailureCard(status.failure.message(), active) { model.changeNow(target) } }
+                    item { FailureCard(status.failure.message(LocalResources.current), active) { model.changeNow(target) } }
                 }
                 item {
                     HistorySection(
@@ -290,7 +291,7 @@ private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Uni
     val source = data.source(data.activeFeed(screen).sourceId)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SegmentedListItem(
-        verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
             colors = segmentColors(),
             onClick = onChooseSource,
             shapes = segment(0, 2),
@@ -298,7 +299,7 @@ private fun ScreenItems(data: AppData, screen: Screen, onChooseSource: () -> Uni
             supportingContent = { Text(source?.name ?: stringResource(R.string.today_no_active_source)) },
         ) { Text(stringResource(R.string.source_slot_title)) }
         SegmentedListItem(
-        verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
             colors = segmentColors(),
             onClick = onSettings,
             shapes = segment(1, 2),

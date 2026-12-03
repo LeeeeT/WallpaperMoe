@@ -51,7 +51,7 @@ data class PixivWork(
 fun Recipe.Pixiv.forAccount(account: PixivAccount?): Recipe.Pixiv =
     if (account?.premium == true) this else copy(minBookmarks = 0)
 
-fun Recipe.Pixiv.accepts(work: PixivWork, cover: Cover): Boolean {
+fun Recipe.Pixiv.accepts(work: PixivWork): Boolean {
     val level = when (work.restriction) {
         0 -> if (work.sanity <= SAFE_SANITY) safe else suggestive
         1 -> adult
@@ -59,8 +59,7 @@ fun Recipe.Pixiv.accepts(work: PixivWork, cover: Cover): Boolean {
     }
     val shape = (portrait && work.height >= work.width) || (landscape && work.width >= work.height)
     val popular = feed != PixivFeed.SEARCH || work.bookmarks >= minBookmarks
-    return work.illustration && level && shape && popular && !(hideAi && work.ai) &&
-        cover.enlargement(work.width, work.height) <= Cover.MAX_ENLARGEMENT
+    return work.illustration && level && shape && popular && !(hideAi && work.ai)
 }
 
 private const val SAFE_SANITY = 2

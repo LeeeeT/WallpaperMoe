@@ -11,7 +11,16 @@ import kotlinx.coroutines.withContext
 
 data class Blob(val hash: String, val bytes: Long, val mime: String, val width: Int, val height: Int)
 
-class Blobs(private val root: File) {
+data class Bounds(val mime: String, val width: Int, val height: Int)
+
+fun decodeBounds(file: File): Bounds? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, options)
+    val mime = options.outMimeType ?: return null
+    return Bounds(mime, options.outWidth, options.outHeight).takeIf { it.width > 0 && it.height > 0 }
+}
+
+class Blobs(private val root: File, private val bounds: (File) -> Bounds? = ::decodeBounds) {
     class Pins internal constructor() {
         internal val held = ArrayList<String>()
     }
@@ -55,16 +64,13 @@ class Blobs(private val root: File) {
                     output.write(buffer, 0, read)
                 }
             }
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, bounds)
-            val mime = bounds.outMimeType
-            if (mime == null || bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("The file is not an image")
+            val image = bounds(file) ?: throw IOException("The file is not an image")
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
             synchronized(pinned) {
                 pin(pins, hash)
                 if (!file(hash).isFile && !file.renameTo(file(hash))) throw IOException("The image cannot be stored")
             }
-            Blob(hash, bytes, mime, bounds.outWidth, bounds.outHeight)
+            Blob(hash, bytes, image.mime, image.width, image.height)
         } finally {
             synchronized(pinned) {
                 writing -= file

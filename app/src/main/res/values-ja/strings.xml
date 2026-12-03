@@ -186,8 +186,6 @@
     <string name="failure_empty">%1$s に条件に合う壁紙がありません。</string>
 
     <string name="failure_folder_denied">フォルダを読み取れません。スタジオでフォルダを選び直してください。</string>
-
-    <string name="failure_nothing_saved">保存済みの壁紙がありません。</string>
     <string name="failure_metered">次の自動変更は Wi‑Fi に接続されるまで待機します。</string>
 
     <string name="failure_storage">アプリのデータを保存できません。端末の空き容量を確認してください。</string>

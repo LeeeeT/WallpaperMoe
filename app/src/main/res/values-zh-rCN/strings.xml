@@ -186,8 +186,6 @@
     <string name="failure_empty">%1$s 中没有符合条件的壁纸。</string>
 
     <string name="failure_folder_denied">无法读取文件夹。请在工作室中重新选择文件夹。</string>
-
-    <string name="failure_nothing_saved">没有已保存的壁纸。</string>
     <string name="failure_metered">下次自动更换将等待连接 Wi‑Fi。</string>
 
     <string name="failure_storage">无法保存应用数据。请确认设备有可用的存储空间。</string>

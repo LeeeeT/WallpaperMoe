@@ -4,12 +4,14 @@ import android.app.Application
 import android.content.Context
 import dev.leeeet.wallpapermoe.data.Backups
 import dev.leeeet.wallpapermoe.data.Blobs
-import dev.leeeet.wallpapermoe.data.claimStorage
 import dev.leeeet.wallpapermoe.data.Store
-import dev.leeeet.wallpapermoe.net.Http
+import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.model.initialData
+import dev.leeeet.wallpapermoe.net.Http
+import dev.leeeet.wallpapermoe.service.AndroidDevice
 import dev.leeeet.wallpapermoe.service.Changer
 import dev.leeeet.wallpapermoe.service.ColorUpdate
+import dev.leeeet.wallpapermoe.service.WorkPrepareScheduler
 import dev.leeeet.wallpapermoe.source.Cover
 import dev.leeeet.wallpapermoe.source.Folders
 import dev.leeeet.wallpapermoe.source.NekosBest
@@ -33,11 +35,10 @@ class MoeApp : Application() {
 }
 
 class Graph(context: Context) {
-    private val state = claimStorage(context, File(context.filesDir, "state.json"))
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val blobs = Blobs(File(context.filesDir, "blobs"))
     val store = Store(
-        state,
+        File(context.filesDir, "state.json"),
         initialData(context.getString(R.string.kind_nekos_best)),
         blobs,
         scope,
@@ -47,7 +48,7 @@ class Graph(context: Context) {
     val pandora: Pandora
     val pixiv: Pixiv
     val changer: Changer
-    val backups = Backups(context, store, blobs)
+    val backups = Backups(store, blobs)
     val colorUpdate = MutableStateFlow<ColorUpdate?>(null)
 
     init {
@@ -60,16 +61,17 @@ class Graph(context: Context) {
             locale = { context.resources.configuration.locales[0].toString() },
         )
         pixiv = Pixiv(http, store, language = { context.resources.configuration.locales[0].toLanguageTag() })
-        val sampler = Sampler(store, blobs, http, Wallhaven(http), pixiv, Unsplash(http), nekosBest, pandora, folders, cover = { cover(context) })
-        changer = Changer(context, store, sampler, scope)
+        val sampler = Sampler(store, blobs, http, Wallhaven(http), pixiv, Unsplash(http), nekosBest, pandora, folders, cover = { cover(context, it) })
+        changer = Changer(store, sampler, scope, AndroidDevice(context), WorkPrepareScheduler(context))
     }
 
-    private suspend fun cover(context: Context): Cover {
+    private suspend fun cover(context: Context, screen: Screen): Cover {
         val metrics = context.resources.displayMetrics
         val long = max(metrics.widthPixels, metrics.heightPixels)
         val short = min(metrics.widthPixels, metrics.heightPixels)
         val wide = if (context.resources.configuration.smallestScreenWidthDp >= LARGE_SCREEN_DP) long else short
-        return Cover((wide * (1f + 2f * store.current().parallax)).roundToInt(), long)
+        val parallax = if (screen == Screen.HOME) store.current().parallax else 0f
+        return Cover((wide * (1f + 2f * parallax)).roundToInt(), long)
     }
 }
 

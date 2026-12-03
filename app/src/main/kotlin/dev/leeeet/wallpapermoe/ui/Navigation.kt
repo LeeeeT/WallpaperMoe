@@ -102,10 +102,6 @@ class Navigator private constructor(tab: Tab, stacks: Map<Tab, List<Route>>) {
     val stacks: Map<Tab, SnapshotStateList<Route>> =
         Tab.entries.associateWith { (stacks[it] ?: listOf(it.root)).toMutableStateList() }
 
-    val current: Route get() = stacks.getValue(tab).last()
-
-    val atTabRoot: Boolean get() = stacks.getValue(tab).size == 1
-
     fun select(target: Tab) {
         if (target == tab) stacks.getValue(tab).retainAll(listOf(tab.root)) else tab = target
     }

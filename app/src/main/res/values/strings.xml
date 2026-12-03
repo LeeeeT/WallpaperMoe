@@ -195,8 +195,6 @@
     <string name="failure_empty">%1$s has no matching wallpaper.</string>
 
     <string name="failure_folder_denied">The folder cannot be read. Choose the folder again in Studio.</string>
-
-    <string name="failure_nothing_saved">There are no saved wallpapers.</string>
     <string name="failure_metered">The next automatic change waits for Wi‑Fi.</string>
 
     <string name="failure_storage">The app data cannot be saved. Make sure that the device has free storage.</string>

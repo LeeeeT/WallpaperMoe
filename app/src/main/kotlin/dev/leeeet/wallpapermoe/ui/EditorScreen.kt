@@ -140,7 +140,7 @@ private class EditorContext(
 fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: (Route) -> Unit, back: () -> Unit) {
     val kindLabel = stringResource(route.kind.label)
     val original = rememberSaveable(saver = SourceSaver) {
-        data.source(route.sourceId)?.let { it.copy(recipe = it.recipe.editable()) }
+        data.source(route.sourceId)
             ?: Source(UUID.randomUUID().toString(), "", route.kind.newRecipe())
     }
     var draft by rememberSaveable(stateSaver = SourceSaver) { mutableStateOf(original) }
@@ -656,7 +656,7 @@ private fun SaveForLaterEditor(recipe: Recipe.SaveForLater, context: EditorConte
             onDismiss = { choosing = false },
         )
     }
-    val save = recipe.save ?: Save()
+    val save = recipe.save
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         IntSliderItem(
             label = stringResource(R.string.cache_images_to_keep),
@@ -676,7 +676,6 @@ private fun SaveForLaterEditor(recipe: Recipe.SaveForLater, context: EditorConte
     }
 }
 
-private fun Recipe.editable(): Recipe = if (this is Recipe.SaveForLater && save == null) copy(save = Save()) else this
 
 @StringRes
 private fun AppData.noInputsReason(draft: Source): Int = when {

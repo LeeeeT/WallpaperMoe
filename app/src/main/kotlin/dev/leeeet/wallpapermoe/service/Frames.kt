@@ -15,10 +15,8 @@ import androidx.core.graphics.createBitmap
 import com.materialkolor.quantize.QuantizerCelebi
 import dev.leeeet.wallpapermoe.model.Appearance
 import java.io.File
-import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,31 +38,9 @@ suspend fun decodeFrame(file: File, width: Int, height: Int, extra: Float, rtl: 
 }
 
 private fun ImageDecoder.cover(sourceWidth: Int, sourceHeight: Int, width: Int, height: Int, extra: Float = 0f, rtl: Boolean = false) {
-    val centeredWidth = width * (1f + 2f * extra)
-    val scale = min(1f, max(centeredWidth / sourceWidth, height.toFloat() / sourceHeight))
-    val scaledWidth = max(1, ceil(sourceWidth * scale).toInt())
-    val scaledHeight = max(1, ceil(sourceHeight * scale).toInt())
-    setTargetSize(scaledWidth, scaledHeight)
-    val centered = centerCrop(scaledWidth, scaledHeight, centeredWidth.roundToInt(), height)
-    val hidden = (centered.width() * extra / (1f + 2f * extra)).roundToInt()
-    crop = if (rtl) {
-        Rect(centered.left, centered.top, centered.right - hidden, centered.bottom)
-    } else {
-        Rect(centered.left + hidden, centered.top, centered.right, centered.bottom)
-    }
-}
-
-fun centerCrop(sourceWidth: Int, sourceHeight: Int, width: Int, height: Int): Rect {
-    val wide = sourceWidth.toLong() * height > width.toLong() * sourceHeight
-    return if (wide) {
-        val cropWidth = (sourceHeight.toLong() * width / height).toInt().coerceIn(1, sourceWidth)
-        val left = (sourceWidth - cropWidth) / 2
-        Rect(left, 0, left + cropWidth, sourceHeight)
-    } else {
-        val cropHeight = (sourceWidth.toLong() * height / width).toInt().coerceIn(1, sourceHeight)
-        val top = (sourceHeight - cropHeight) / 2
-        Rect(0, top, sourceWidth, top + cropHeight)
-    }
+    val plan = coverCrop(sourceWidth, sourceHeight, width, height, extra, rtl)
+    setTargetSize(plan.scaledWidth, plan.scaledHeight)
+    crop = plan.area.run { Rect(left, top, right, bottom) }
 }
 
 fun Appearance.colorFilter(): ColorMatrixColorFilter? {
@@ -100,19 +76,16 @@ fun Appearance.mix(other: Appearance, fraction: Float) = Appearance(
 )
 
 suspend fun Frame.colors(appearance: Appearance): WallpaperColors = withContext(Dispatchers.Default) {
-    val filter = appearance.colorFilter()
-    val sample = if (filter == null) {
-        swatch
-    } else {
-        createBitmap(swatch.width, swatch.height).also {
-            Canvas(it).drawBitmap(swatch, 0f, 0f, Paint().apply { colorFilter = filter })
-        }
+    val sample = createBitmap(swatch.width, swatch.height)
+    Canvas(sample).apply {
+        drawColor(BACKDROP)
+        drawBitmap(swatch, 0f, 0f, Paint().apply { colorFilter = appearance.colorFilter() })
     }
     val pixels = IntArray(sample.width * sample.height)
     sample.getPixels(pixels, 0, sample.width, 0, 0, sample.width, sample.height)
     val populations = QuantizerCelebi.quantize(pixels, MAX_COLORS)
     val hints = WallpaperColors.fromBitmap(sample).colorHints
-    if (sample !== swatch) sample.recycle()
+    sample.recycle()
     val seeds = seedColors(populations).ifEmpty { listOf(populations.maxBy { it.value }.key) }
     WallpaperColors(
         Color.valueOf(seeds[0]),
@@ -121,6 +94,8 @@ suspend fun Frame.colors(appearance: Appearance): WallpaperColors = withContext(
         hints,
     )
 }
+
+const val BACKDROP = 0xFF101014.toInt()
 
 private const val EXTRACTION_AREA = 112 * 112
 private const val MAX_COLORS = 128
