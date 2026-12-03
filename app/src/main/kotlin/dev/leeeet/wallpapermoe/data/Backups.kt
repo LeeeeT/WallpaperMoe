@@ -90,6 +90,7 @@ class Backups(private val context: Context, private val store: Store, private va
                     parallax = restored.parallax.coerceIn(AppData.PARALLAX),
                     unmeteredOnly = restored.unmeteredOnly,
                     wallhavenKey = data.wallhavenKey,
+                    pixiv = data.pixiv,
                     installId = data.installId,
                     shown = data.shown,
                     history = data.history,

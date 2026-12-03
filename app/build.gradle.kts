@@ -79,9 +79,41 @@ android {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
     }
 
+    lint {
+        checkGeneratedSources = true
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+}
+
+abstract class ShortcutsTask : DefaultTask() {
+    @get:InputFile
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val target = output.file("xml/shortcuts.xml").get().asFile
+        target.parentFile.mkdirs()
+        target.writeText(template.get().asFile.readText().replace("\${applicationId}", applicationId.get()))
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val shortcuts = tasks.register<ShortcutsTask>("generate${variant.name.replaceFirstChar(Char::uppercase)}Shortcuts") {
+            template = layout.projectDirectory.file("src/template/shortcuts.xml")
+            applicationId = variant.applicationId
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(shortcuts, ShortcutsTask::output)
     }
 }
 

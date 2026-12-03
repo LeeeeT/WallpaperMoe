@@ -95,16 +95,16 @@
     <string name="today_sampling">壁紙を選んでいます…</string>
     <string name="wallhaven_anime">アニメ</string>
     <string name="wallhaven_api_key">Wallhaven API キー</string>
-    <string name="wallhaven_aspect_ratio">アスペクト比</string>
+    <string name="orientation_title">アスペクト比</string>
     <string name="wallhaven_categories">カテゴリ</string>
     <string name="wallhaven_general">一般</string>
-    <string name="wallhaven_landscape">横向き</string>
+    <string name="orientation_landscape">横向き</string>
     <string name="wallhaven_nsfw">NSFW</string>
     <string name="wallhaven_order">並び順</string>
     <string name="wallhaven_people">人物</string>
-    <string name="wallhaven_portrait">縦向き</string>
+    <string name="orientation_portrait">縦向き</string>
     <string name="wallhaven_purity">健全度</string>
-    <string name="wallhaven_search">検索</string>
+    <string name="search_label">検索</string>
     <string name="wallhaven_search_hint">空欄ならすべての壁紙が対象です</string>
     <string name="wallhaven_sfw">SFW</string>
     <string name="wallhaven_sketchy">際どい</string>
@@ -166,7 +166,7 @@
 
     <string name="problem_wallhaven_purity">健全度を 1 つ以上選んでください</string>
 
-    <string name="problem_wallhaven_aspect">アスペクト比を 1 つ以上選んでください</string>
+    <string name="problem_aspect">アスペクト比を 1 つ以上選んでください</string>
     <string name="problem_wallhaven_key">NSFW には「設定」で API キーが必要です</string>
 
     <string name="problem_nekos_best_category">作品の種類を 1 つ以上選んでください</string>
@@ -276,6 +276,59 @@
     <plurals name="summary_saved">
         <item quantity="other">最大 %1$d 枚を保存</item>
     </plurals>
-    <string name="summary_keep_ready_one">%1$s・%2$s</string>
-    <string name="summary_keep_ready_two">%1$s・%2$s・%3$s</string>
+    <string name="summary_pair">%1$s・%2$s</string>
+    <string name="summary_triple">%1$s・%2$s・%3$s</string>
+    <string name="source_picker_pixiv">pixivのイラスト</string>
+    <string name="source_picker_unsplash">Unsplashの写真</string>
+    <string name="problem_pixiv_account">このソースを使うには、pixivにログインしてください</string>
+    <string name="problem_pixiv_content">内容のレベルを1つ以上選んでください</string>
+    <string name="problem_pixiv_no_adult_ranking">このランキングにはR-18版がありません</string>
+    <string name="problem_pixiv_artist">作者のIDまたはプロフィールのリンクを入力してください</string>
+    <string name="problem_pixiv_tag">タグを入力してください</string>
+    <string name="failure_sign_in">設定で%1$sにログインしてください。</string>
+    <string name="pixiv_feed_title">作品</string>
+    <string name="pixiv_feed_ranking">ランキング</string>
+    <string name="pixiv_feed_following">フォロー中の作者</string>
+    <string name="pixiv_feed_recommended">おすすめ</string>
+    <string name="pixiv_feed_bookmarks">公開ブックマーク</string>
+    <string name="pixiv_feed_private_bookmarks">非公開ブックマーク</string>
+    <string name="pixiv_feed_artist">1人の作者</string>
+    <string name="pixiv_feed_search">タグ検索</string>
+    <string name="pixiv_ranking_title">ランキング</string>
+    <string name="pixiv_ranking_daily">デイリー</string>
+    <string name="pixiv_ranking_weekly">ウィークリー</string>
+    <string name="pixiv_ranking_monthly">マンスリー</string>
+    <string name="pixiv_ranking_rookie">ルーキー</string>
+    <string name="pixiv_ranking_original">オリジナル</string>
+    <string name="pixiv_ranking_male">男子に人気</string>
+    <string name="pixiv_ranking_female">女子に人気</string>
+    <string name="pixiv_artist_label">作者のIDまたはプロフィールのリンク</string>
+    <string name="pixiv_artist_hint">例: https://www.pixiv.net/users/11</string>
+    <string name="pixiv_tag_label">タグ</string>
+    <string name="pixiv_tag_hint">例: 風景</string>
+    <string name="pixiv_min_bookmarks">最低ブックマーク数</string>
+    <string name="pixiv_min_bookmarks_any">指定なし</string>
+    <string name="pixiv_content_title">内容</string>
+    <string name="pixiv_content_safe">全年齢</string>
+    <string name="pixiv_content_suggestive">センシティブ</string>
+    <string name="pixiv_content_adult">R-18</string>
+    <string name="pixiv_hide_ai">AI生成作品を表示しない</string>
+    <string name="pixiv_account_title">pixivアカウント</string>
+    <string name="pixiv_account">アカウント</string>
+    <string name="pixiv_signed_in">%1$sでログイン中</string>
+    <string name="pixiv_signed_out">ログインしていません</string>
+    <string name="pixiv_sign_in">pixivにログイン</string>
+    <string name="pixiv_sign_out_title">pixivからログアウトしますか？</string>
+    <string name="pixiv_sign_out_body">もう一度ログインするまで、pixivのソースは使えません。</string>
+    <string name="action_sign_out">ログアウト</string>
+    <string name="message_sign_in_failed">pixivにログインできませんでした。</string>
+    <string name="message_signed_in">pixivにログインしました。</string>
+    <string name="unsplash_search_hint">空欄にすると「Wallpapers」トピックを使います</string>
+    <string name="summary_unsplash_wallpapers">「Wallpapers」トピック</string>
+    <string name="summary_pixiv_ranking">%1$sランキング</string>
+    <string name="summary_pixiv_artist">作者 %1$s</string>
+    <string name="pixiv_min_bookmarks_value">%1$s以上</string>
+    <plurals name="summary_min_bookmarks">
+        <item quantity="other">ブックマーク%1$s以上</item>
+    </plurals>
 </resources>

@@ -19,7 +19,7 @@ Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from o
 - **Sources that you build.** A source can use other sources. You configure a source one time and use it in many places.
 - **History and favorites.** The last 20 wallpapers stay on the device at full size. Tap a heart to keep a wallpaper. You can put favorites in order.
 - **Viewer.** Swipe and zoom through the history or the favorites. Set an image as the wallpaper, save it to the gallery, share it, or open its source page.
-- **Next wallpaper tile.** Add the tile to Quick Settings to change the wallpaper from anywhere.
+- **Next wallpaper tile and shortcut.** Add the tile to Quick Settings, or touch and hold the app icon, to change the wallpaper from anywhere.
 - **Wallpaper colors.** The app gives the colors of the current wallpaper to Android, so the system theme can follow the wallpaper.
 - **Unmetered networks only.** Automatic changes can wait for Wi‑Fi.
 - **Backup.** Export the sources, settings and favorites to one file, and import them on a different device.
@@ -29,6 +29,8 @@ Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from o
 | Source | What it does |
 | --- | --- |
 | **Wallhaven** | Searches wallhaven.cc by text, category, purity, aspect ratio and order. |
+| **pixiv** | Gets illustrations from a ranking, from the artists that you follow, from your bookmarks, from your recommendations, from one artist or from a tag search. You select the content levels and the aspect ratio, and you can hide AI-generated works. You must sign in to pixiv. |
+| **Unsplash** | Gets random photos for a search or from the Wallpapers topic, in the aspect ratio that you select. |
 | **Nekos.best** | Gets anime artwork from the kinds that you select, at random or in turn. |
 | **Pandora** | Gets images from Xiaomi's public wallpaper channels. |
 | **Device folder** | Uses the images in a folder on your device and in its subfolders. |
@@ -55,11 +57,13 @@ Wallpaper Moe has no ads, no analytics and no tracking. All data stays on the de
 The app connects only to the providers of the sources that you configure:
 
 - Wallhaven requests contain your filters. The app sends your API key only for searches that include NSFW images.
+- pixiv requests contain your feed, your filters and the sign-in token of your account. The token stays on the device.
+- Unsplash requests contain your search and the aspect ratio.
 - Nekos.best requests contain the kind of artwork.
 - Pandora requests contain the app version, the language, the screen width, the time and a random identifier for this installation.
 - The device folder source reads only the folder that you choose.
 
-The backup file does not contain the Wallhaven API key.
+The backup file does not contain the Wallhaven API key or the pixiv sign-in. After you import a backup on a different device, add them again.
 
 ## For contributors
 
@@ -83,6 +87,6 @@ To make a release, read [RELEASING.md](RELEASING.md).
 
 Wallpaper Moe is available under the [MIT license](LICENSE).
 
-Wallpaper Moe has no connection with wallhaven.cc, Nekos.best or Xiaomi, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.
+Wallpaper Moe has no connection with wallhaven.cc, pixiv, Unsplash, Nekos.best or Xiaomi, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.
 
 Made with ♡ for everyone who loves moe. (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧

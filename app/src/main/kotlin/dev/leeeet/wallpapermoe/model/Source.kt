@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Source(val id: String, val name: String, val recipe: Recipe)
 
-enum class Kind { WALLHAVEN, NEKOS_BEST, PANDORA, FOLDER, FAVORITES, KEEP_READY, COMBINE }
+enum class Kind { WALLHAVEN, PIXIV, UNSPLASH, NEKOS_BEST, PANDORA, FOLDER, FAVORITES, KEEP_READY, COMBINE }
 
 @Serializable
 enum class Pick { RANDOM, IN_TURN }
@@ -21,6 +21,20 @@ enum class Sorting(val apiValue: String) {
     TOPLIST("toplist"),
     VIEWS("views"),
     FAVORITES("favorites"),
+}
+
+@Serializable
+enum class PixivFeed { RANKING, FOLLOWING, RECOMMENDED, BOOKMARKS, PRIVATE_BOOKMARKS, ARTIST, SEARCH }
+
+@Serializable
+enum class PixivRanking(val mode: String, val adultMode: String?) {
+    DAILY("day", "day_r18"),
+    WEEKLY("week", "week_r18"),
+    MONTHLY("month", null),
+    ROOKIE("week_rookie", null),
+    ORIGINAL("week_original", null),
+    MALE("day_male", "day_male_r18"),
+    FEMALE("day_female", "day_female_r18"),
 }
 
 @Serializable
@@ -63,6 +77,41 @@ sealed interface Recipe {
         val sorting: Sorting = Sorting.RANDOM,
     ) : Recipe {
         override val kind get() = Kind.WALLHAVEN
+    }
+
+    @Serializable
+    @SerialName("pixiv")
+    data class Pixiv(
+        val feed: PixivFeed = PixivFeed.RANKING,
+        val ranking: PixivRanking = PixivRanking.DAILY,
+        val artist: String = "",
+        val tag: String = "",
+        val minBookmarks: Int = 0,
+        val safe: Boolean = true,
+        val suggestive: Boolean = false,
+        val adult: Boolean = false,
+        val portrait: Boolean = true,
+        val landscape: Boolean = false,
+        val hideAi: Boolean = true,
+    ) : Recipe {
+        override val kind get() = Kind.PIXIV
+
+        val artistId: String? get() = ARTIST_ID.find(artist.trim())?.groupValues?.get(1)
+
+        companion object {
+            val MIN_BOOKMARKS = listOf(0, 100, 500, 1000, 5000, 10000)
+            private val ARTIST_ID = Regex("""^(?:(?:https?://)?(?:www\.)?pixiv\.net/(?:[a-z]{2}/)?users/)?(\d+)/?$""")
+        }
+    }
+
+    @Serializable
+    @SerialName("unsplash")
+    data class Unsplash(
+        val query: String = "",
+        val portrait: Boolean = true,
+        val landscape: Boolean = false,
+    ) : Recipe {
+        override val kind get() = Kind.UNSPLASH
     }
 
     @Serializable
@@ -118,6 +167,8 @@ sealed interface Recipe {
 
 fun Kind.newRecipe(): Recipe = when (this) {
     Kind.WALLHAVEN -> Recipe.Wallhaven()
+    Kind.PIXIV -> Recipe.Pixiv()
+    Kind.UNSPLASH -> Recipe.Unsplash()
     Kind.NEKOS_BEST -> Recipe.NekosBest()
     Kind.PANDORA -> Recipe.Pandora()
     Kind.FOLDER -> Recipe.Folder()
@@ -134,7 +185,14 @@ val Recipe.inputs: List<String>
     }
 
 @Serializable
-data class Candidate(val id: String, val url: String, val pageUrl: String? = null)
+data class Candidate(
+    val id: String,
+    val url: String,
+    val pageUrl: String? = null,
+    val title: String? = null,
+    val artist: String? = null,
+    val artistUrl: String? = null,
+)
 
 @Serializable
 data class Saved(val image: Image, val savedAt: Long)
@@ -144,6 +202,7 @@ data class SourceState(
     val turn: Int = 0,
     val page: Int = 1,
     val candidates: List<Candidate> = emptyList(),
+    val cursors: Map<String, String> = emptyMap(),
     val saved: List<Saved> = emptyList(),
     val prepared: List<Image> = emptyList(),
 )
@@ -188,6 +247,13 @@ enum class Problem {
     WALLHAVEN_PURITY,
     WALLHAVEN_ASPECT,
     WALLHAVEN_KEY,
+    PIXIV_ACCOUNT,
+    PIXIV_CONTENT,
+    PIXIV_NO_ADULT_RANKING,
+    PIXIV_ASPECT,
+    PIXIV_ARTIST,
+    PIXIV_TAG,
+    UNSPLASH_ASPECT,
     NEKOS_BEST_CATEGORY,
     PANDORA_CHANNEL,
     FOLDER_MISSING,
@@ -208,6 +274,18 @@ fun AppData.problems(draft: Source): List<Problem> = buildList {
             if (!recipe.portrait && !recipe.landscape) add(Problem.WALLHAVEN_ASPECT)
             if (recipe.nsfw && wallhavenKey.isBlank()) add(Problem.WALLHAVEN_KEY)
         }
+        is Recipe.Pixiv -> {
+            if (pixiv == null) add(Problem.PIXIV_ACCOUNT)
+            if (!recipe.safe && !recipe.suggestive && !recipe.adult) {
+                add(Problem.PIXIV_CONTENT)
+            } else if (recipe.feed == PixivFeed.RANKING && !recipe.safe && !recipe.suggestive && recipe.ranking.adultMode == null) {
+                add(Problem.PIXIV_NO_ADULT_RANKING)
+            }
+            if (!recipe.portrait && !recipe.landscape) add(Problem.PIXIV_ASPECT)
+            if (recipe.feed == PixivFeed.ARTIST && recipe.artistId == null) add(Problem.PIXIV_ARTIST)
+            if (recipe.feed == PixivFeed.SEARCH && recipe.tag.isBlank()) add(Problem.PIXIV_TAG)
+        }
+        is Recipe.Unsplash -> if (!recipe.portrait && !recipe.landscape) add(Problem.UNSPLASH_ASPECT)
         is Recipe.NekosBest -> if (recipe.categories.isEmpty()) add(Problem.NEKOS_BEST_CATEGORY)
         is Recipe.Pandora -> if (recipe.channels.isEmpty()) add(Problem.PANDORA_CHANNEL)
         is Recipe.Folder -> if (recipe.treeUri.isEmpty()) add(Problem.FOLDER_MISSING)

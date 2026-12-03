@@ -95,16 +95,16 @@
     <string name="today_sampling">正在选择壁纸…</string>
     <string name="wallhaven_anime">动漫</string>
     <string name="wallhaven_api_key">Wallhaven API 密钥</string>
-    <string name="wallhaven_aspect_ratio">宽高比</string>
+    <string name="orientation_title">宽高比</string>
     <string name="wallhaven_categories">分类</string>
     <string name="wallhaven_general">综合</string>
-    <string name="wallhaven_landscape">横向</string>
+    <string name="orientation_landscape">横向</string>
     <string name="wallhaven_nsfw">NSFW</string>
     <string name="wallhaven_order">排序</string>
     <string name="wallhaven_people">人物</string>
-    <string name="wallhaven_portrait">竖向</string>
+    <string name="orientation_portrait">竖向</string>
     <string name="wallhaven_purity">尺度</string>
-    <string name="wallhaven_search">搜索</string>
+    <string name="search_label">搜索</string>
     <string name="wallhaven_search_hint">留空则不限壁纸</string>
     <string name="wallhaven_sfw">SFW</string>
     <string name="wallhaven_sketchy">较敏感</string>
@@ -166,7 +166,7 @@
 
     <string name="problem_wallhaven_purity">请至少选择一个尺度</string>
 
-    <string name="problem_wallhaven_aspect">请至少选择一个宽高比</string>
+    <string name="problem_aspect">请至少选择一个宽高比</string>
     <string name="problem_wallhaven_key">NSFW 需要在“设置”中填写 API 密钥</string>
 
     <string name="problem_nekos_best_category">请至少选择一个作品类型</string>
@@ -276,6 +276,59 @@
     <plurals name="summary_saved">
         <item quantity="other">最多保存 %1$d 张</item>
     </plurals>
-    <string name="summary_keep_ready_one">%1$s，%2$s</string>
-    <string name="summary_keep_ready_two">%1$s，%2$s，%3$s</string>
+    <string name="summary_pair">%1$s，%2$s</string>
+    <string name="summary_triple">%1$s，%2$s，%3$s</string>
+    <string name="source_picker_pixiv">来自 pixiv 的插画</string>
+    <string name="source_picker_unsplash">来自 Unsplash 的照片</string>
+    <string name="problem_pixiv_account">登录 pixiv 后才能使用此来源</string>
+    <string name="problem_pixiv_content">请至少选择一个内容级别</string>
+    <string name="problem_pixiv_no_adult_ranking">此排行榜没有 R-18 版本</string>
+    <string name="problem_pixiv_artist">请输入画师 ID 或个人主页链接</string>
+    <string name="problem_pixiv_tag">请输入标签</string>
+    <string name="failure_sign_in">请在设置中登录 %1$s。</string>
+    <string name="pixiv_feed_title">作品</string>
+    <string name="pixiv_feed_ranking">排行榜</string>
+    <string name="pixiv_feed_following">关注的画师</string>
+    <string name="pixiv_feed_recommended">为你推荐</string>
+    <string name="pixiv_feed_bookmarks">公开收藏</string>
+    <string name="pixiv_feed_private_bookmarks">非公开收藏</string>
+    <string name="pixiv_feed_artist">指定画师</string>
+    <string name="pixiv_feed_search">标签搜索</string>
+    <string name="pixiv_ranking_title">排行榜</string>
+    <string name="pixiv_ranking_daily">每日</string>
+    <string name="pixiv_ranking_weekly">每周</string>
+    <string name="pixiv_ranking_monthly">每月</string>
+    <string name="pixiv_ranking_rookie">新人</string>
+    <string name="pixiv_ranking_original">原创</string>
+    <string name="pixiv_ranking_male">受男性欢迎</string>
+    <string name="pixiv_ranking_female">受女性欢迎</string>
+    <string name="pixiv_artist_label">画师 ID 或个人主页链接</string>
+    <string name="pixiv_artist_hint">例如 https://www.pixiv.net/users/11</string>
+    <string name="pixiv_tag_label">标签</string>
+    <string name="pixiv_tag_hint">pixiv 的标签大多是日语，例如 風景</string>
+    <string name="pixiv_min_bookmarks">最少收藏数</string>
+    <string name="pixiv_min_bookmarks_any">不限</string>
+    <string name="pixiv_content_title">内容</string>
+    <string name="pixiv_content_safe">全年龄</string>
+    <string name="pixiv_content_suggestive">敏感</string>
+    <string name="pixiv_content_adult">R-18</string>
+    <string name="pixiv_hide_ai">隐藏 AI 生成的作品</string>
+    <string name="pixiv_account_title">pixiv 账号</string>
+    <string name="pixiv_account">账号</string>
+    <string name="pixiv_signed_in">已登录：%1$s</string>
+    <string name="pixiv_signed_out">未登录</string>
+    <string name="pixiv_sign_in">登录 pixiv</string>
+    <string name="pixiv_sign_out_title">要退出 pixiv 吗？</string>
+    <string name="pixiv_sign_out_body">重新登录前，pixiv 来源将无法使用。</string>
+    <string name="action_sign_out">退出登录</string>
+    <string name="message_sign_in_failed">无法登录 pixiv。</string>
+    <string name="message_signed_in">已登录 pixiv。</string>
+    <string name="unsplash_search_hint">留空则使用“Wallpapers”主题</string>
+    <string name="summary_unsplash_wallpapers">“Wallpapers”主题</string>
+    <string name="summary_pixiv_ranking">%1$s排行榜</string>
+    <string name="summary_pixiv_artist">画师 %1$s</string>
+    <string name="pixiv_min_bookmarks_value">%1$s 及以上</string>
+    <plurals name="summary_min_bookmarks">
+        <item quantity="other">%1$s 个收藏及以上</item>
+    </plurals>
 </resources>

@@ -388,6 +388,8 @@ val Kind.icon: Int
         Kind.FAVORITES -> R.drawable.ic_favorite
         Kind.PANDORA -> R.drawable.ic_public
         Kind.WALLHAVEN -> R.drawable.ic_search
+        Kind.PIXIV -> R.drawable.ic_palette
+        Kind.UNSPLASH -> R.drawable.ic_photo_camera
         Kind.NEKOS_BEST -> R.drawable.ic_brush
         Kind.FOLDER -> R.drawable.ic_folder
         Kind.KEEP_READY -> R.drawable.ic_inventory_2

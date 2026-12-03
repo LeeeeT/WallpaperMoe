@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 enum class Screen { HOME, LOCK }
 
 @Serializable
-enum class Provider { WALLHAVEN, NEKOS_BEST, PANDORA, FOLDER }
+enum class Provider { WALLHAVEN, PIXIV, UNSPLASH, NEKOS_BEST, PANDORA, FOLDER }
 
 @Serializable
 data class Image(
@@ -53,6 +53,9 @@ data class Feed(
 )
 
 @Serializable
+data class PixivAccount(val userId: String, val name: String, val refreshToken: String, val premium: Boolean = false)
+
+@Serializable
 data class Shown(val image: Image, val changedAt: Long)
 
 @Serializable
@@ -65,6 +68,7 @@ data class AppData(
     val parallax: Float = 0f,
     val unmeteredOnly: Boolean = false,
     val wallhavenKey: String = "",
+    val pixiv: PixivAccount? = null,
     val installId: String = "",
     val shown: Map<Screen, Shown> = emptyMap(),
     val next: Map<Screen, Image> = emptyMap(),

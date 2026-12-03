@@ -1,6 +1,7 @@
 package dev.leeeet.wallpapermoe.ui
 
 import android.icu.text.ListFormatter
+import android.icu.text.NumberFormat
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -10,11 +11,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
-import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.CombineMode
 import dev.leeeet.wallpapermoe.model.Frequency
+import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.Kind
 import dev.leeeet.wallpapermoe.model.Pick
+import dev.leeeet.wallpapermoe.model.PixivFeed
+import dev.leeeet.wallpapermoe.model.PixivRanking
 import dev.leeeet.wallpapermoe.model.Problem
 import dev.leeeet.wallpapermoe.model.Provider
 import dev.leeeet.wallpapermoe.model.Recipe
@@ -23,8 +26,9 @@ import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.model.Sorting
 import dev.leeeet.wallpapermoe.model.Source
 import dev.leeeet.wallpapermoe.source.Failure
-import kotlin.math.roundToInt
+import dev.leeeet.wallpapermoe.source.forAccount
 import java.util.Locale
+import kotlin.math.roundToInt
 
 val Screen.label: Int
     @StringRes get() = when (this) {
@@ -35,6 +39,8 @@ val Screen.label: Int
 val Kind.label: Int
     @StringRes get() = when (this) {
         Kind.WALLHAVEN -> R.string.kind_wallhaven
+        Kind.PIXIV -> R.string.kind_pixiv
+        Kind.UNSPLASH -> R.string.kind_unsplash
         Kind.NEKOS_BEST -> R.string.kind_nekos_best
         Kind.PANDORA -> R.string.kind_pandora
         Kind.FOLDER -> R.string.kind_folder
@@ -46,6 +52,8 @@ val Kind.label: Int
 val Kind.pickerDetail: Int
     @StringRes get() = when (this) {
         Kind.WALLHAVEN -> R.string.source_picker_wallhaven
+        Kind.PIXIV -> R.string.source_picker_pixiv
+        Kind.UNSPLASH -> R.string.source_picker_unsplash
         Kind.NEKOS_BEST -> R.string.source_picker_nekos_best
         Kind.PANDORA -> R.string.source_picker_pandora
         Kind.FOLDER -> R.string.kind_folder_detail
@@ -57,6 +65,8 @@ val Kind.pickerDetail: Int
 val Provider.label: Int
     @StringRes get() = when (this) {
         Provider.WALLHAVEN -> R.string.kind_wallhaven
+        Provider.PIXIV -> R.string.kind_pixiv
+        Provider.UNSPLASH -> R.string.kind_unsplash
         Provider.NEKOS_BEST -> R.string.kind_nekos_best
         Provider.PANDORA -> R.string.kind_pandora
         Provider.FOLDER -> R.string.kind_folder
@@ -75,6 +85,28 @@ val Sorting.label: Int
         Sorting.TOPLIST -> R.string.sorting_toplist
         Sorting.VIEWS -> R.string.sorting_views
         Sorting.FAVORITES -> R.string.sorting_favorites
+    }
+
+val PixivFeed.label: Int
+    @StringRes get() = when (this) {
+        PixivFeed.RANKING -> R.string.pixiv_feed_ranking
+        PixivFeed.FOLLOWING -> R.string.pixiv_feed_following
+        PixivFeed.RECOMMENDED -> R.string.pixiv_feed_recommended
+        PixivFeed.BOOKMARKS -> R.string.pixiv_feed_bookmarks
+        PixivFeed.PRIVATE_BOOKMARKS -> R.string.pixiv_feed_private_bookmarks
+        PixivFeed.ARTIST -> R.string.pixiv_feed_artist
+        PixivFeed.SEARCH -> R.string.pixiv_feed_search
+    }
+
+val PixivRanking.label: Int
+    @StringRes get() = when (this) {
+        PixivRanking.DAILY -> R.string.pixiv_ranking_daily
+        PixivRanking.WEEKLY -> R.string.pixiv_ranking_weekly
+        PixivRanking.MONTHLY -> R.string.pixiv_ranking_monthly
+        PixivRanking.ROOKIE -> R.string.pixiv_ranking_rookie
+        PixivRanking.ORIGINAL -> R.string.pixiv_ranking_original
+        PixivRanking.MALE -> R.string.pixiv_ranking_male
+        PixivRanking.FEMALE -> R.string.pixiv_ranking_female
     }
 
 val Refresh.label: Int
@@ -113,8 +145,13 @@ val Problem.label: Int
         Problem.NAME_TAKEN -> R.string.problem_name_taken
         Problem.WALLHAVEN_CATEGORY -> R.string.problem_wallhaven_category
         Problem.WALLHAVEN_PURITY -> R.string.problem_wallhaven_purity
-        Problem.WALLHAVEN_ASPECT -> R.string.problem_wallhaven_aspect
+        Problem.WALLHAVEN_ASPECT, Problem.PIXIV_ASPECT, Problem.UNSPLASH_ASPECT -> R.string.problem_aspect
         Problem.WALLHAVEN_KEY -> R.string.problem_wallhaven_key
+        Problem.PIXIV_ACCOUNT -> R.string.problem_pixiv_account
+        Problem.PIXIV_CONTENT -> R.string.problem_pixiv_content
+        Problem.PIXIV_NO_ADULT_RANKING -> R.string.problem_pixiv_no_adult_ranking
+        Problem.PIXIV_ARTIST -> R.string.problem_pixiv_artist
+        Problem.PIXIV_TAG -> R.string.problem_pixiv_tag
         Problem.NEKOS_BEST_CATEGORY -> R.string.problem_nekos_best_category
         Problem.PANDORA_CHANNEL -> R.string.problem_pandora_channel
         Problem.FOLDER_MISSING -> R.string.problem_folder_missing
@@ -128,6 +165,7 @@ val Problem.label: Int
 @Composable
 fun Failure.message(): String = when (this) {
     Failure.NoSource -> stringResource(R.string.failure_no_source)
+    is Failure.SignIn -> stringResource(R.string.failure_sign_in, stringResource(provider.label))
     is Failure.Unavailable -> stringResource(R.string.failure_unavailable, stringResource(provider.label))
     is Failure.Empty -> stringResource(R.string.failure_empty, stringResource(provider.label))
     is Failure.Download -> stringResource(R.string.failure_download, stringResource(provider.label))
@@ -148,6 +186,25 @@ fun Source.summary(data: AppData): String = when (val recipe = recipe) {
         recipe.query.trim().ifEmpty { null }?.let { stringResource(R.string.summary_search, it) }
             ?: stringResource(R.string.summary_any_wallpaper),
     )
+    is Recipe.Pixiv -> when (recipe.feed) {
+        PixivFeed.RANKING -> stringResource(R.string.summary_pixiv_ranking, stringResource(recipe.ranking.label))
+        PixivFeed.ARTIST -> stringResource(R.string.summary_pixiv_artist, recipe.artistId ?: recipe.artist.trim())
+        PixivFeed.SEARCH -> {
+            val tag = stringResource(R.string.summary_search, recipe.tag.trim())
+            val minBookmarks = recipe.forAccount(data.pixiv).minBookmarks
+            if (minBookmarks > 0) {
+                stringResource(R.string.summary_pair, tag, pluralStringResource(R.plurals.summary_min_bookmarks, minBookmarks, count(minBookmarks)))
+            } else {
+                tag
+            }
+        }
+        else -> stringResource(recipe.feed.label)
+    }
+    is Recipe.Unsplash -> stringResource(
+        R.string.summary_at_random,
+        recipe.query.trim().ifEmpty { null }?.let { stringResource(R.string.summary_search, it) }
+            ?: stringResource(R.string.summary_unsplash_wallpapers),
+    )
     is Recipe.NekosBest -> stringResource(recipe.pick.summary, pluralStringResource(R.plurals.summary_kinds, recipe.categories.size, recipe.categories.size))
     is Recipe.Pandora -> joined(recipe.channels.map { it.name })
     is Recipe.Folder -> stringResource(recipe.pick.summary, recipe.label)
@@ -162,8 +219,8 @@ fun Source.summary(data: AppData): String = when (val recipe = recipe) {
             recipe.save?.let { pluralStringResource(R.plurals.summary_saved, it.count, it.count) },
         )
         when (parts.size) {
-            2 -> stringResource(R.string.summary_keep_ready_two, name, parts[0], parts[1])
-            1 -> stringResource(R.string.summary_keep_ready_one, name, parts[0])
+            2 -> stringResource(R.string.summary_triple, name, parts[0], parts[1])
+            1 -> stringResource(R.string.summary_pair, name, parts[0])
             else -> name
         }
     }
@@ -198,6 +255,9 @@ private val Sorting.summary: Int
 @Composable
 private fun joined(items: List<String>): String =
     ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(items)
+
+@Composable
+fun count(value: Int): String = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(value)
 
 @Composable
 fun percent(value: Float): String = stringResource(R.string.percent, (value * 100).roundToInt())

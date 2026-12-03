@@ -255,6 +255,8 @@ private val creatable = listOf(
     Kind.FAVORITES,
     Kind.FOLDER,
     Kind.WALLHAVEN,
+    Kind.PIXIV,
+    Kind.UNSPLASH,
     Kind.NEKOS_BEST,
     Kind.PANDORA,
 )

@@ -7,16 +7,22 @@ import dev.leeeet.wallpapermoe.data.Blobs
 import dev.leeeet.wallpapermoe.data.claimStorage
 import dev.leeeet.wallpapermoe.data.Store
 import dev.leeeet.wallpapermoe.net.Http
+import dev.leeeet.wallpapermoe.model.initialData
+import dev.leeeet.wallpapermoe.service.Changer
+import dev.leeeet.wallpapermoe.service.ColorUpdate
+import dev.leeeet.wallpapermoe.source.Cover
 import dev.leeeet.wallpapermoe.source.Folders
 import dev.leeeet.wallpapermoe.source.NekosBest
 import dev.leeeet.wallpapermoe.source.Pandora
+import dev.leeeet.wallpapermoe.source.Pixiv
 import dev.leeeet.wallpapermoe.source.Sampler
+import dev.leeeet.wallpapermoe.source.Unsplash
 import dev.leeeet.wallpapermoe.source.Wallhaven
-import dev.leeeet.wallpapermoe.service.Changer
-import dev.leeeet.wallpapermoe.service.ColorUpdate
 import java.io.File
-import dev.leeeet.wallpapermoe.model.initialData
 import java.util.UUID
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +45,7 @@ class Graph(context: Context) {
     val folders = Folders(context)
     val nekosBest: NekosBest
     val pandora: Pandora
+    val pixiv: Pixiv
     val changer: Changer
     val backups = Backups(context, store, blobs)
     val colorUpdate = MutableStateFlow<ColorUpdate?>(null)
@@ -52,7 +59,18 @@ class Graph(context: Context) {
             screenWidth = { context.resources.displayMetrics.widthPixels },
             locale = { context.resources.configuration.locales[0].toString() },
         )
-        val sampler = Sampler(store, blobs, http, Wallhaven(http), nekosBest, pandora, folders)
+        pixiv = Pixiv(http, store, language = { context.resources.configuration.locales[0].toLanguageTag() })
+        val sampler = Sampler(store, blobs, http, Wallhaven(http), pixiv, Unsplash(http), nekosBest, pandora, folders, cover = { cover(context) })
         changer = Changer(context, store, sampler, scope)
     }
+
+    private suspend fun cover(context: Context): Cover {
+        val metrics = context.resources.displayMetrics
+        val long = max(metrics.widthPixels, metrics.heightPixels)
+        val short = min(metrics.widthPixels, metrics.heightPixels)
+        val wide = if (context.resources.configuration.smallestScreenWidthDp >= LARGE_SCREEN_DP) long else short
+        return Cover((wide * (1f + 2f * store.current().parallax)).roundToInt(), long)
+    }
 }
+
+private const val LARGE_SCREEN_DP = 600

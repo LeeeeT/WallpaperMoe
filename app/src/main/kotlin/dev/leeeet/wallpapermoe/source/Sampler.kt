@@ -23,6 +23,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 
 sealed interface Failure {
     data object NoSource : Failure
+    data class SignIn(val provider: Provider) : Failure
     data class Unavailable(val provider: Provider) : Failure
     data class Empty(val provider: Provider) : Failure
     data class Download(val provider: Provider) : Failure
@@ -41,9 +42,12 @@ class Sampler(
     private val blobs: Blobs,
     private val http: Http,
     private val wallhaven: Wallhaven,
+    private val pixiv: Pixiv,
+    private val unsplash: Unsplash,
     private val nekosBest: NekosBest,
     private val pandora: Pandora,
     private val folders: Folders,
+    private val cover: suspend () -> Cover,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private class Request(val pins: Blobs.Pins, val online: Boolean, val usePrepared: Boolean)
@@ -78,6 +82,8 @@ class Sampler(
         val source = store.current().source(sourceId) ?: throw SampleException(Failure.NoSource)
         return when (val recipe = source.recipe) {
             is Recipe.Wallhaven -> wallhaven(source, recipe, request)
+            is Recipe.Pixiv -> pixiv(source, recipe, request)
+            is Recipe.Unsplash -> unsplash(source, recipe, request)
             is Recipe.NekosBest -> nekosBest(source, recipe, request)
             is Recipe.Pandora -> pandora(recipe, request)
             is Recipe.Folder -> folder(source, recipe, request)
@@ -89,11 +95,7 @@ class Sampler(
 
     private suspend fun wallhaven(source: Source, recipe: Recipe.Wallhaven, request: Request): Image {
         if (!request.online) throw SampleException(Failure.Metered)
-        val queued = store.transact { data ->
-            val candidates = data.state(source.id).candidates
-            data.withState(source.id) { it.copy(candidates = candidates.drop(1)) } to candidates.firstOrNull()
-        }
-        val candidate = queued ?: wallhavenPage(source, recipe)
+        val candidate = queued(source.id) ?: wallhavenPage(source, recipe)
         val blob = download(candidate.url, request, Provider.WALLHAVEN)
         return image("wallhaven:${candidate.id}", blob, Provider.WALLHAVEN, pageUrl = candidate.pageUrl)
     }
@@ -111,6 +113,57 @@ class Sampler(
         store.update { it.withState(source.id) { state -> state.copy(candidates = page.candidates.drop(1), page = next) } }
         return first
     }
+
+    private suspend fun pixiv(source: Source, recipe: Recipe.Pixiv, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = queued(source.id) ?: pixivPage(source, recipe)
+        val blob = download(candidate.url, request, Provider.PIXIV, Pixiv.IMAGE_HEADERS)
+        return image("pixiv:${candidate.id}", blob, Provider.PIXIV, candidate)
+    }
+
+    private suspend fun pixivPage(source: Source, saved: Recipe.Pixiv): Candidate {
+        val data = store.current()
+        val account = data.pixiv ?: throw SampleException(Failure.SignIn(Provider.PIXIV))
+        val recipe = saved.forAccount(account)
+        val cover = cover()
+        val cursors = data.state(source.id).cursors
+        val reached = HashMap<String, String>()
+        val found = pixiv.starts(recipe, account).map { start ->
+            var url = cursors[start] ?: start
+            var pages = 0
+            var accepted: List<Candidate>
+            do {
+                val page = provider(Provider.PIXIV) { pixiv.page(url) }
+                accepted = page.works.filter { recipe.accepts(it, cover) }.map(PixivWork::candidate)
+                url = page.next ?: start
+                pages++
+            } while (accepted.isEmpty() && page.next != null && pages < PIXIV_PAGES)
+            reached[start] = url
+            accepted
+        }
+        val merged = interleaved(found).distinctBy(Candidate::id)
+        store.update { it.withState(source.id) { state -> state.copy(candidates = merged.drop(1), cursors = reached) } }
+        return merged.firstOrNull() ?: throw SampleException(Failure.Empty(Provider.PIXIV))
+    }
+
+    private suspend fun unsplash(source: Source, recipe: Recipe.Unsplash, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = queued(source.id) ?: run {
+            val found = provider(Provider.UNSPLASH) { unsplash.random(recipe, cover()) }
+            store.update { it.withState(source.id) { state -> state.copy(candidates = found.drop(1)) } }
+            found.firstOrNull() ?: throw SampleException(Failure.Empty(Provider.UNSPLASH))
+        }
+        val blob = download(candidate.url, request, Provider.UNSPLASH)
+        return image("unsplash:${candidate.id}", blob, Provider.UNSPLASH, candidate)
+    }
+
+    private suspend fun queued(sourceId: String): Candidate? = store.transact { data ->
+        val candidates = data.state(sourceId).candidates
+        data.withState(sourceId) { it.copy(candidates = candidates.drop(1)) } to candidates.firstOrNull()
+    }
+
+    private fun <T> interleaved(lists: List<List<T>>): List<T> =
+        (0 until (lists.maxOfOrNull(List<T>::size) ?: 0)).flatMap { index -> lists.mapNotNull { it.getOrNull(index) } }
 
     private suspend fun nekosBest(source: Source, recipe: Recipe.NekosBest, request: Request): Image {
         if (!request.online) throw SampleException(Failure.Metered)
@@ -224,8 +277,8 @@ class Sampler(
     private fun held(image: Image, request: Request): Image =
         if (blobs.hold(request.pins, image.blob)) image else throw SampleException(Failure.Unexpected)
 
-    private suspend fun download(url: String, request: Request, provider: Provider): Blob = try {
-        http.download(url.toHttpUrl(), blobs, request.pins)
+    private suspend fun download(url: String, request: Request, provider: Provider, headers: Map<String, String> = emptyMap()): Blob = try {
+        http.download(url.toHttpUrl(), blobs, request.pins, headers)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -235,6 +288,8 @@ class Sampler(
     private suspend fun <T> provider(provider: Provider, block: suspend () -> T): T = try {
         block()
     } catch (e: CancellationException) {
+        throw e
+    } catch (e: SampleException) {
         throw e
     } catch (e: Exception) {
         throw SampleException(Failure.Unavailable(provider), e)
@@ -262,7 +317,11 @@ class Sampler(
         artistUrl: String? = null,
     ) = Image(id, blob.hash, blob.mime, blob.width, blob.height, blob.bytes, provider, title, pageUrl, artist, artistUrl)
 
+    private fun image(id: String, blob: Blob, provider: Provider, candidate: Candidate) =
+        image(id, blob, provider, candidate.title, candidate.pageUrl, candidate.artist, candidate.artistUrl)
+
     private companion object {
         const val MAX_DEPTH = 16
+        const val PIXIV_PAGES = 20
     }
 }

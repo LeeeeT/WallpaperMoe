@@ -46,9 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
+import dev.leeeet.wallpapermoe.model.PixivAccount
 
 @Composable
-fun SettingsScreen(model: MoeViewModel, data: AppData) {
+fun SettingsScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit) {
     val storage by model.storage.collectAsState()
     var importing by rememberSaveable { mutableStateOf<String?>(null) }
     val fileName = stringResource(R.string.backup_file_name)
@@ -86,6 +87,9 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
                 }
                 Section(stringResource(R.string.settings_wallhaven)) {
                     WallhavenKeyItem(data.wallhavenKey, model::setWallhavenKey)
+                }
+                Section(stringResource(R.string.kind_pixiv)) {
+                    PixivAccountItem(data.pixiv, onSignIn = { open(Route.PixivSignIn) }, onSignOut = model::signOutOfPixiv)
                 }
                 storage?.let { usage ->
                     Section(stringResource(R.string.settings_storage)) {
@@ -138,6 +142,34 @@ fun SettingsScreen(model: MoeViewModel, data: AppData) {
 @Composable
 private fun ActionItem(title: String, detail: String, index: Int, onClick: () -> Unit) {
     SegmentedListItem(verticalAlignment = Alignment.CenterVertically, colors = segmentColors(), onClick = onClick, shapes = segment(index, 2), supportingContent = { Text(detail) }) { Text(title) }
+}
+
+@Composable
+private fun PixivAccountItem(account: PixivAccount?, onSignIn: () -> Unit, onSignOut: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    SegmentedListItem(
+        verticalAlignment = Alignment.CenterVertically,
+        onClick = { if (account == null) onSignIn() else confirming = true },
+        shapes = segment(0, 1),
+        colors = segmentColors(),
+        supportingContent = {
+            Text(account?.let { stringResource(R.string.pixiv_signed_in, it.name) } ?: stringResource(R.string.pixiv_signed_out))
+        },
+    ) { Text(stringResource(R.string.pixiv_account)) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.pixiv_sign_out_title)) },
+            text = { Text(stringResource(R.string.pixiv_sign_out_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onSignOut()
+                }) { Text(stringResource(R.string.action_sign_out)) }
+            },
+            dismissButton = { TextButton({ confirming = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
 }
 
 @Composable

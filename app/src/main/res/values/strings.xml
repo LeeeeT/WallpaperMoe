@@ -95,16 +95,16 @@
     <string name="today_sampling">Choosing a wallpaper…</string>
     <string name="wallhaven_anime">Anime</string>
     <string name="wallhaven_api_key">Wallhaven API key</string>
-    <string name="wallhaven_aspect_ratio">Aspect ratio</string>
+    <string name="orientation_title">Aspect ratio</string>
     <string name="wallhaven_categories">Categories</string>
     <string name="wallhaven_general">General</string>
-    <string name="wallhaven_landscape">Landscape</string>
+    <string name="orientation_landscape">Landscape</string>
     <string name="wallhaven_nsfw">NSFW</string>
     <string name="wallhaven_order">Order</string>
     <string name="wallhaven_people">People</string>
-    <string name="wallhaven_portrait">Portrait</string>
+    <string name="orientation_portrait">Portrait</string>
     <string name="wallhaven_purity">Purity</string>
-    <string name="wallhaven_search">Search</string>
+    <string name="search_label">Search</string>
     <string name="wallhaven_search_hint">Leave blank for any wallpaper</string>
     <string name="wallhaven_sfw">SFW</string>
     <string name="wallhaven_sketchy">Sketchy</string>
@@ -175,7 +175,7 @@
 
     <string name="problem_wallhaven_purity">Choose one purity level or more</string>
 
-    <string name="problem_wallhaven_aspect">Choose one aspect ratio or more</string>
+    <string name="problem_aspect">Choose one aspect ratio or more</string>
     <string name="problem_wallhaven_key">NSFW needs an API key in Settings</string>
 
     <string name="problem_nekos_best_category">Choose one kind of artwork or more</string>
@@ -294,6 +294,62 @@
         <item quantity="one">up to %1$d saved</item>
         <item quantity="other">up to %1$d saved</item>
     </plurals>
-    <string name="summary_keep_ready_one">%1$s, %2$s</string>
-    <string name="summary_keep_ready_two">%1$s, %2$s, %3$s</string>
+    <string name="summary_pair">%1$s, %2$s</string>
+    <string name="summary_triple">%1$s, %2$s, %3$s</string>
+    <string name="kind_pixiv" translatable="false">pixiv</string>
+    <string name="kind_unsplash" translatable="false">Unsplash</string>
+    <string name="source_picker_pixiv">Illustrations from pixiv</string>
+    <string name="source_picker_unsplash">Photos from Unsplash</string>
+    <string name="problem_pixiv_account">Sign in to pixiv to use this source</string>
+    <string name="problem_pixiv_content">Choose one content level or more</string>
+    <string name="problem_pixiv_no_adult_ranking">This ranking has no R‑18 version</string>
+    <string name="problem_pixiv_artist">Enter an artist ID or a profile link</string>
+    <string name="problem_pixiv_tag">Enter one tag or more</string>
+    <string name="failure_sign_in">Sign in to %1$s in Settings.</string>
+    <string name="pixiv_feed_title">Artworks</string>
+    <string name="pixiv_feed_ranking">Ranking</string>
+    <string name="pixiv_feed_following">From artists you follow</string>
+    <string name="pixiv_feed_recommended">Recommended for you</string>
+    <string name="pixiv_feed_bookmarks">Your public bookmarks</string>
+    <string name="pixiv_feed_private_bookmarks">Your private bookmarks</string>
+    <string name="pixiv_feed_artist">From one artist</string>
+    <string name="pixiv_feed_search">Tag search</string>
+    <string name="pixiv_ranking_title">Ranking</string>
+    <string name="pixiv_ranking_daily">Daily</string>
+    <string name="pixiv_ranking_weekly">Weekly</string>
+    <string name="pixiv_ranking_monthly">Monthly</string>
+    <string name="pixiv_ranking_rookie">Rookie</string>
+    <string name="pixiv_ranking_original">Original</string>
+    <string name="pixiv_ranking_male">Popular with men</string>
+    <string name="pixiv_ranking_female">Popular with women</string>
+    <string name="pixiv_artist_label">Artist ID or profile link</string>
+    <string name="pixiv_artist_hint">For example, https://www.pixiv.net/users/11</string>
+    <string name="pixiv_tag_label">Tags</string>
+    <string name="pixiv_tag_hint">Most tags on pixiv are in Japanese, for example 風景</string>
+    <string name="pixiv_min_bookmarks">Minimum bookmarks</string>
+    <string name="pixiv_min_bookmarks_any">Any</string>
+    <string name="pixiv_content_title">Content</string>
+    <string name="pixiv_content_safe">Safe</string>
+    <string name="pixiv_content_suggestive">Suggestive</string>
+    <string name="pixiv_content_adult">R‑18</string>
+    <string name="pixiv_hide_ai">Hide AI-generated works</string>
+    <string name="pixiv_account_title">pixiv account</string>
+    <string name="pixiv_account">Account</string>
+    <string name="pixiv_signed_in">Signed in as %1$s</string>
+    <string name="pixiv_signed_out">Not signed in</string>
+    <string name="pixiv_sign_in">Sign in to pixiv</string>
+    <string name="pixiv_sign_out_title">Sign out of pixiv?</string>
+    <string name="pixiv_sign_out_body">Your pixiv sources stop until you sign in again.</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="message_sign_in_failed">Couldn’t sign in to pixiv.</string>
+    <string name="message_signed_in">Signed in to pixiv.</string>
+    <string name="unsplash_search_hint">Leave blank for the Wallpapers topic</string>
+    <string name="summary_unsplash_wallpapers">Wallpapers topic</string>
+    <string name="summary_pixiv_ranking">%1$s ranking</string>
+    <string name="summary_pixiv_artist">Artist %1$s</string>
+    <string name="pixiv_min_bookmarks_value">%1$s or more</string>
+    <plurals name="summary_min_bookmarks">
+        <item quantity="one">%1$s bookmark or more</item>
+        <item quantity="other">%1$s bookmarks or more</item>
+    </plurals>
 </resources>

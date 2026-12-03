@@ -6,6 +6,8 @@ import dev.leeeet.wallpapermoe.model.Channel
 import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.net.Http
 import dev.leeeet.wallpapermoe.net.RequestGate
+import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.random.Random
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -13,6 +15,77 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+data class Cover(val width: Int, val height: Int) {
+    fun enlargement(imageWidth: Int, imageHeight: Int): Float =
+        if (imageWidth <= 0 || imageHeight <= 0) Float.POSITIVE_INFINITY else max(width.toFloat() / imageWidth, height.toFloat() / imageHeight)
+
+    companion object {
+        const val MAX_ENLARGEMENT = 1.5f
+    }
+}
+
+class Unsplash(private val http: Http) {
+    suspend fun random(recipe: Recipe.Unsplash, cover: Cover): List<Candidate> {
+        val url = "https://unsplash.com/napi/photos/random".toHttpUrl().newBuilder().apply {
+            addQueryParameter("count", "30")
+            addQueryParameter("content_filter", "high")
+            val query = recipe.query.trim()
+            if (query.isEmpty()) addQueryParameter("topics", WALLPAPERS_TOPIC) else addQueryParameter("query", query)
+            if (recipe.portrait != recipe.landscape) addQueryParameter("orientation", if (recipe.portrait) "portrait" else "landscape")
+        }.build()
+        return http.json.decodeFromString<List<Photo>>(http.text(url)).mapNotNull { it.candidate(cover) }
+    }
+
+    @Serializable
+    private data class Photo(
+        val id: String = "",
+        val width: Int = 0,
+        val height: Int = 0,
+        val premium: Boolean = false,
+        val plus: Boolean = false,
+        val description: String? = null,
+        @SerialName("alt_description") val altDescription: String? = null,
+        val urls: Urls = Urls(),
+        val links: Links = Links(),
+        val user: User = User(),
+    ) {
+        fun candidate(cover: Cover): Candidate? {
+            if (id.isBlank() || premium || plus) return null
+            val raw = urls.raw?.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: return null
+            val enlargement = cover.enlargement(width, height)
+            val target = if (enlargement < 1f) ceil(width * enlargement).toInt() else width
+            val url = raw.newBuilder()
+                .addQueryParameter("w", target.toString())
+                .addQueryParameter("fm", "jpg")
+                .addQueryParameter("q", "85")
+                .build()
+            return Candidate(
+                id = id,
+                url = url.toString(),
+                pageUrl = links.html.webUrl(),
+                title = (description ?: altDescription)?.trim()?.ifEmpty { null },
+                artist = user.name?.trim()?.ifEmpty { null },
+                artistUrl = user.links.html.webUrl(),
+            )
+        }
+    }
+
+    @Serializable
+    private data class Urls(val raw: String? = null)
+
+    @Serializable
+    private data class Links(val html: String? = null)
+
+    @Serializable
+    private data class User(val name: String? = null, val links: Links = Links())
+
+    private companion object {
+        const val WALLPAPERS_TOPIC = "bo8jQKTaE0Y"
+    }
+}
+
+private fun String?.webUrl(): String? = this?.trim()?.toHttpUrlOrNull()?.toString()
 
 class Wallhaven(private val http: Http) {
     data class Page(val candidates: List<Candidate>, val lastPage: Int)
@@ -82,8 +155,6 @@ class NekosBest(private val http: Http) {
             Art(url, item.sourceUrl.webUrl(), item.artistName?.trim()?.takeIf(String::isNotEmpty), item.artistUrl.webUrl())
         }
     }
-
-    private fun String?.webUrl(): String? = this?.trim()?.toHttpUrlOrNull()?.toString()
 
     @Serializable
     private data class Response(val results: List<Item> = emptyList())

@@ -3,6 +3,7 @@ package dev.leeeet.wallpapermoe.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.webkit.CookieManager
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,6 +27,7 @@ import dev.leeeet.wallpapermoe.model.withFavoriteOrder
 import dev.leeeet.wallpapermoe.model.withFeed
 import dev.leeeet.wallpapermoe.model.withSource
 import dev.leeeet.wallpapermoe.model.withSourceOrder
+import dev.leeeet.wallpapermoe.model.withPixiv
 import dev.leeeet.wallpapermoe.model.withoutSource
 import dev.leeeet.wallpapermoe.source.Pandora
 import dev.leeeet.wallpapermoe.service.MoeWallpaperService
@@ -112,6 +114,30 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
     fun setUnmeteredOnly(enabled: Boolean) = edit { it.copy(unmeteredOnly = enabled) }
 
     fun setWallhavenKey(key: String) = edit { it.copy(wallhavenKey = key.trim()) }
+
+    fun pixivLoginUrl(verifier: String): String = graph.pixiv.loginUrl(verifier)
+
+    suspend fun signInToPixiv(code: String, verifier: String): Boolean {
+        val account = load { graph.pixiv.signIn(code, verifier) }
+        if (account == null) {
+            messages.send(Message(R.string.message_sign_in_failed))
+            return false
+        }
+        return try {
+            graph.store.update { it.withPixiv(account) }
+            graph.changer.start()
+            messages.send(Message(R.string.message_signed_in))
+            true
+        } catch (e: IOException) {
+            messages.send(Message(R.string.message_save_failed))
+            false
+        }
+    }
+
+    fun signOutOfPixiv() = write {
+        graph.store.update { it.withPixiv(null) }
+        CookieManager.getInstance().removeAllCookies(null)
+    }
 
     fun setFavorite(image: Image, favorite: Boolean, index: Int = 0) {
         if (!favorite) unfavorited[image.id] = image

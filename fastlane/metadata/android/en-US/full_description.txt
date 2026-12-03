@@ -6,7 +6,7 @@ Features
 - Sources that you build: a source can use other sources, so you configure a source one time.
 - History and favorites: the last 20 wallpapers stay on the device at full size. You can put favorites in order.
 - Viewer: swipe and zoom, set as wallpaper, save to the gallery, share, or open the source page.
-- Next wallpaper tile in Quick Settings.
+- Next wallpaper tile in Quick Settings and a Next wallpaper shortcut on the app icon.
 - Wallpaper colors for the system theme.
 - Automatic changes can wait for an unmetered network.
 - Backup and restore of sources, settings and favorites.
@@ -14,6 +14,8 @@ Features
 Sources
 
 - Wallhaven searches wallhaven.cc by text, category, purity, aspect ratio and order.
+- pixiv gets illustrations from a ranking, the artists that you follow, your bookmarks, your recommendations, one artist or a tag search. You must sign in to pixiv.
+- Unsplash gets random photos for a search or from the Wallpapers topic.
 - Nekos.best gets anime artwork from the kinds that you select.
 - Pandora gets images from Xiaomi's public wallpaper channels.
 - Device folder uses the images in a folder on your device.
@@ -23,6 +25,6 @@ Sources
 
 Privacy
 
-Wallpaper Moe has no ads, no analytics and no tracking. All data stays on the device. The app connects only to the providers of the sources that you configure. Pandora requests contain the app version, the language, the screen width, the time and a random identifier for this installation. The app sends your Wallhaven API key only for searches that include NSFW images.
+Wallpaper Moe has no ads, no analytics and no tracking. All data stays on the device. The app connects only to the providers of the sources that you configure. Pandora requests contain the app version, the language, the screen width, the time and a random identifier for this installation. The app sends your Wallhaven API key only for searches that include NSFW images. The pixiv sign-in token stays on the device.
 
-Wallpaper Moe requires Android 14 or newer. It has no connection with wallhaven.cc, Nekos.best or Xiaomi, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.
+Wallpaper Moe requires Android 14 or newer. It has no connection with wallhaven.cc, pixiv, Unsplash, Nekos.best or Xiaomi, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.

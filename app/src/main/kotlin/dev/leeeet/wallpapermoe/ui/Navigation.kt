@@ -79,6 +79,9 @@ sealed interface Route {
     data class ScreenSettings(val screen: Screen) : Route
 
     @Serializable
+    data object PixivSignIn : Route
+
+    @Serializable
     data class Editor(val sourceId: String?, val kind: Kind) : Route
 }
 

@@ -113,3 +113,13 @@ fun AppData.due(screen: Screen, now: Long): Boolean {
     val minutes = feed.frequency.minutes ?: return false
     return now < last || now - last >= minutes * 60_000
 }
+
+fun AppData.withPixiv(account: PixivAccount?): AppData {
+    val pixivSources = sources.filter { it.recipe is Recipe.Pixiv }.mapTo(HashSet(), Source::id)
+    return copy(
+        pixiv = account,
+        states = states.mapValues { (id, state) ->
+            if (id in pixivSources) state.copy(candidates = emptyList(), cursors = emptyMap()) else state
+        },
+    )
+}

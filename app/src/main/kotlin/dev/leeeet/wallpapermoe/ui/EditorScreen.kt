@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,12 +62,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.data.moeJson
@@ -73,6 +78,8 @@ import dev.leeeet.wallpapermoe.model.AppData
 import dev.leeeet.wallpapermoe.model.Channel
 import dev.leeeet.wallpapermoe.model.CombineMode
 import dev.leeeet.wallpapermoe.model.Pick
+import dev.leeeet.wallpapermoe.model.PixivFeed
+import dev.leeeet.wallpapermoe.model.PixivRanking
 import dev.leeeet.wallpapermoe.model.Prepare
 import dev.leeeet.wallpapermoe.model.Problem
 import dev.leeeet.wallpapermoe.model.Recipe
@@ -107,6 +114,12 @@ private fun Problem.subject(source: Source): Any? {
         Problem.WALLHAVEN_CATEGORY -> (recipe as? Recipe.Wallhaven)?.run { listOf(general, anime, people) }
         Problem.WALLHAVEN_PURITY, Problem.WALLHAVEN_KEY -> (recipe as? Recipe.Wallhaven)?.run { listOf(sfw, sketchy, nsfw) }
         Problem.WALLHAVEN_ASPECT -> (recipe as? Recipe.Wallhaven)?.run { listOf(portrait, landscape) }
+        Problem.PIXIV_ACCOUNT -> null
+        Problem.PIXIV_CONTENT, Problem.PIXIV_NO_ADULT_RANKING -> (recipe as? Recipe.Pixiv)?.run { listOf(safe, suggestive, adult, feed, ranking) }
+        Problem.PIXIV_ASPECT -> (recipe as? Recipe.Pixiv)?.run { listOf(portrait, landscape) }
+        Problem.PIXIV_ARTIST -> (recipe as? Recipe.Pixiv)?.run { listOf(feed, artist) }
+        Problem.PIXIV_TAG -> (recipe as? Recipe.Pixiv)?.run { listOf(feed, tag) }
+        Problem.UNSPLASH_ASPECT -> (recipe as? Recipe.Unsplash)?.run { listOf(portrait, landscape) }
         Problem.NEKOS_BEST_CATEGORY -> (recipe as? Recipe.NekosBest)?.categories
         Problem.PANDORA_CHANNEL -> (recipe as? Recipe.Pandora)?.channels
         Problem.FOLDER_MISSING -> (recipe as? Recipe.Folder)?.treeUri
@@ -216,6 +229,8 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
                         Column(Modifier.padding(top = SECTION_GAP), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             when (recipe) {
                                 is Recipe.Wallhaven -> WallhavenEditor(recipe, context)
+                                is Recipe.Pixiv -> PixivEditor(recipe, context)
+                                is Recipe.Unsplash -> UnsplashEditor(recipe, context)
                                 is Recipe.NekosBest -> NekosBestEditor(recipe, context)
                                 is Recipe.Pandora -> PandoraEditor(recipe, context)
                                 is Recipe.Folder -> FolderEditor(recipe, context)
@@ -278,16 +293,14 @@ private fun Toggle(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun WallhavenEditor(recipe: Recipe.Wallhaven, context: EditorContext) {
     val update = context.update
-    StandardMotion {
-        OutlinedTextField(
-            value = recipe.query,
-            onValueChange = { update(recipe.copy(query = it)) },
-            label = { Text(stringResource(R.string.wallhaven_search)) },
-            supportingText = { Text(stringResource(R.string.wallhaven_search_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    InputField(
+        value = recipe.query,
+        onChange = { update(recipe.copy(query = it)) },
+        label = stringResource(R.string.search_label),
+        hint = stringResource(R.string.wallhaven_search_hint),
+        error = null,
+        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+    )
     ChipGroup(stringResource(R.string.wallhaven_categories), Problem.WALLHAVEN_CATEGORY, context, Problem.WALLHAVEN_CATEGORY) {
         Toggle(stringResource(R.string.wallhaven_general), recipe.general) { update(recipe.copy(general = !recipe.general)) }
         Toggle(stringResource(R.string.wallhaven_anime), recipe.anime) { update(recipe.copy(anime = !recipe.anime)) }
@@ -299,9 +312,9 @@ private fun WallhavenEditor(recipe: Recipe.Wallhaven, context: EditorContext) {
         Toggle(stringResource(R.string.wallhaven_sketchy), recipe.sketchy) { update(recipe.copy(sketchy = !recipe.sketchy)) }
         Toggle(stringResource(R.string.wallhaven_nsfw), recipe.nsfw) { update(recipe.copy(nsfw = !recipe.nsfw)) }
     }
-    ChipGroup(stringResource(R.string.wallhaven_aspect_ratio), Problem.WALLHAVEN_ASPECT, context, Problem.WALLHAVEN_ASPECT) {
-        Toggle(stringResource(R.string.wallhaven_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
-        Toggle(stringResource(R.string.wallhaven_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+    ChipGroup(stringResource(R.string.orientation_title), Problem.WALLHAVEN_ASPECT, context, Problem.WALLHAVEN_ASPECT) {
+        Toggle(stringResource(R.string.orientation_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
+        Toggle(stringResource(R.string.orientation_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
     }
     ChoiceItem(
         title = stringResource(R.string.wallhaven_order),
@@ -310,6 +323,135 @@ private fun WallhavenEditor(recipe: Recipe.Wallhaven, context: EditorContext) {
         onSelect = { update(recipe.copy(sorting = it)) },
         shapes = segment(0, 1),
     ) { stringResource(it.label) }
+}
+
+@Composable
+private fun PixivEditor(recipe: Recipe.Pixiv, context: EditorContext) {
+    val update = context.update
+    if (context.data.pixiv == null) {
+        PickerItem(
+            title = stringResource(R.string.pixiv_account_title),
+            value = stringResource(R.string.pixiv_signed_out),
+            error = problemText(context, Problem.PIXIV_ACCOUNT),
+            onClick = { context.open(Route.PixivSignIn) },
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        val ranking = recipe.feed == PixivFeed.RANKING
+        ChoiceItem(
+            title = stringResource(R.string.pixiv_feed_title),
+            options = PixivFeed.entries,
+            selected = recipe.feed,
+            onSelect = { update(recipe.copy(feed = it)) },
+            shapes = segment(0, if (ranking) 2 else 1),
+        ) { stringResource(it.label) }
+        if (ranking) {
+            ChoiceItem(
+                title = stringResource(R.string.pixiv_ranking_title),
+                options = PixivRanking.entries,
+                selected = recipe.ranking,
+                onSelect = { update(recipe.copy(ranking = it)) },
+                shapes = segment(1, 2),
+            ) { stringResource(it.label) }
+        }
+    }
+    when (recipe.feed) {
+        PixivFeed.ARTIST -> InputField(
+            value = recipe.artist,
+            onChange = { update(recipe.copy(artist = it)) },
+            label = stringResource(R.string.pixiv_artist_label),
+            hint = stringResource(R.string.pixiv_artist_hint),
+            error = problemText(context, Problem.PIXIV_ARTIST),
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+        )
+        PixivFeed.SEARCH -> {
+            InputField(
+                value = recipe.tag,
+                onChange = { update(recipe.copy(tag = it)) },
+                label = stringResource(R.string.pixiv_tag_label),
+                hint = stringResource(R.string.pixiv_tag_hint),
+                error = problemText(context, Problem.PIXIV_TAG),
+                keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+            )
+            if (context.data.pixiv?.premium == true) {
+                ChoiceItem(
+                    title = stringResource(R.string.pixiv_min_bookmarks),
+                    options = Recipe.Pixiv.MIN_BOOKMARKS,
+                    selected = recipe.minBookmarks,
+                    onSelect = { update(recipe.copy(minBookmarks = it)) },
+                    shapes = segment(0, 1),
+                ) {
+                    if (it == 0) stringResource(R.string.pixiv_min_bookmarks_any) else stringResource(R.string.pixiv_min_bookmarks_value, count(it))
+                }
+            }
+        }
+        else -> Unit
+    }
+    ChipGroup(
+        stringResource(R.string.pixiv_content_title),
+        Problem.PIXIV_CONTENT,
+        context,
+        Problem.PIXIV_CONTENT,
+        Problem.PIXIV_NO_ADULT_RANKING,
+    ) {
+        Toggle(stringResource(R.string.pixiv_content_safe), recipe.safe) { update(recipe.copy(safe = !recipe.safe)) }
+        Toggle(stringResource(R.string.pixiv_content_suggestive), recipe.suggestive) { update(recipe.copy(suggestive = !recipe.suggestive)) }
+        Toggle(stringResource(R.string.pixiv_content_adult), recipe.adult) { update(recipe.copy(adult = !recipe.adult)) }
+    }
+    ChipGroup(stringResource(R.string.orientation_title), Problem.PIXIV_ASPECT, context, Problem.PIXIV_ASPECT) {
+        Toggle(stringResource(R.string.orientation_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
+        Toggle(stringResource(R.string.orientation_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+    }
+    SwitchItem(
+        title = stringResource(R.string.pixiv_hide_ai),
+        detail = null,
+        checked = recipe.hideAi,
+        onChange = { update(recipe.copy(hideAi = it)) },
+        shapes = segment(0, 1),
+    )
+}
+
+@Composable
+private fun UnsplashEditor(recipe: Recipe.Unsplash, context: EditorContext) {
+    val update = context.update
+    InputField(
+        value = recipe.query,
+        onChange = { update(recipe.copy(query = it)) },
+        label = stringResource(R.string.search_label),
+        hint = stringResource(R.string.unsplash_search_hint),
+        error = null,
+        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+    )
+    ChipGroup(stringResource(R.string.orientation_title), Problem.UNSPLASH_ASPECT, context, Problem.UNSPLASH_ASPECT) {
+        Toggle(stringResource(R.string.orientation_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
+        Toggle(stringResource(R.string.orientation_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+    }
+}
+
+@Composable
+private fun InputField(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    hint: String,
+    error: String?,
+    keyboard: KeyboardOptions,
+) {
+    val focus = LocalFocusManager.current
+    StandardMotion {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            label = { Text(label) },
+            supportingText = { Text(error ?: hint) },
+            isError = error != null,
+            trailingIcon = error?.let { { Icon(painterResource(R.drawable.ic_error), null) } },
+            singleLine = true,
+            keyboardOptions = keyboard,
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
