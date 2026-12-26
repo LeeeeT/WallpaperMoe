@@ -45,6 +45,15 @@ class Sampler(
     private val unsplash: Unsplash,
     private val nekosBest: NekosBest,
     private val pandora: Pandora,
+    private val picsum: Picsum,
+    private val bing: Bing,
+    private val wikipedia: Wikipedia,
+    private val nasa: Nasa,
+    private val spotlight: Spotlight,
+    private val pixel: GooglePixel,
+    private val owalls: Owalls,
+    private val lemmy: Lemmy,
+    private val pixabay: Pixabay,
     private val folders: Folders,
     private val cover: suspend (Screen) -> Cover,
     private val now: () -> Long = System::currentTimeMillis,
@@ -63,6 +72,15 @@ class Sampler(
             is Recipe.Unsplash -> unsplash(source, recipe, request)
             is Recipe.NekosBest -> nekosBest(source, recipe, request)
             is Recipe.Pandora -> pandora(recipe, request)
+            is Recipe.Picsum -> picsum(source, recipe, request)
+            is Recipe.Bing -> bing(source, recipe, request)
+            is Recipe.Wikipedia -> wikipedia(source, recipe, request)
+            is Recipe.Nasa -> nasa(source, recipe, request)
+            is Recipe.Spotlight -> spotlight(source, recipe, request)
+            is Recipe.Pixel -> pixel(source, recipe, request)
+            is Recipe.Owalls -> owalls(source, recipe, request)
+            is Recipe.Lemmy -> lemmy(source, recipe, request)
+            is Recipe.Pixabay -> pixabay(source, recipe, request)
             is Recipe.Folder -> folder(source, recipe, request)
             is Recipe.Favorites -> favorites(source, recipe, request)
             is Recipe.SaveForLater -> saveForLater(source, recipe, request, depth)
@@ -158,6 +176,90 @@ class Sampler(
         val blob = download(candidate.url, request, Provider.PANDORA)
         return image("pandora:${candidate.id}", blob, Provider.PANDORA)
     }
+
+    private suspend fun picsum(source: Source, recipe: Recipe.Picsum, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.PICSUM, recipe.pick) { picsum.page(it, cover(request.screen)) }
+        val blob = download(candidate.url, request, Provider.PICSUM)
+        return image("picsum:${candidate.id}", blob, Provider.PICSUM, candidate)
+    }
+
+    private suspend fun bing(source: Source, recipe: Recipe.Bing, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.BING, null) { bing.images(recipe.resolution) }
+        val blob = download(candidate.url, request, Provider.BING)
+        return image("bing:${candidate.id}", blob, Provider.BING, candidate)
+    }
+
+    private suspend fun wikipedia(source: Source, recipe: Recipe.Wikipedia, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.WIKIPEDIA, recipe.pick) { wikipedia.page(it) }
+        val blob = download(candidate.url, request, Provider.WIKIPEDIA)
+        return image("wikipedia:${candidate.id}", blob, Provider.WIKIPEDIA, candidate)
+    }
+
+    private suspend fun nasa(source: Source, recipe: Recipe.Nasa, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.NASA, recipe.pick) { nasa.page(it) }
+        val blob = download(candidate.url, request, Provider.NASA)
+        return image("nasa:${candidate.id}", blob, Provider.NASA, candidate)
+    }
+
+    private suspend fun spotlight(source: Source, recipe: Recipe.Spotlight, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.SPOTLIGHT, null) { spotlight.images(recipe, cover(request.screen)) }
+        val blob = download(candidate.url, request, Provider.SPOTLIGHT)
+        return image("spotlight:${candidate.id}", blob, Provider.SPOTLIGHT, candidate)
+    }
+
+    private suspend fun pixel(source: Source, recipe: Recipe.Pixel, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.PIXEL, null) { pixel.images(recipe.category) }
+        val blob = download(candidate.url, request, Provider.PIXEL)
+        return image("pixel:${candidate.id}", blob, Provider.PIXEL, candidate)
+    }
+
+    private suspend fun owalls(source: Source, recipe: Recipe.Owalls, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.OWALLS, null) { owalls.images(recipe.style) }
+        val blob = download(candidate.url, request, Provider.OWALLS)
+        return image("owalls:${candidate.id}", blob, Provider.OWALLS, candidate)
+    }
+
+    private suspend fun lemmy(source: Source, recipe: Recipe.Lemmy, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.LEMMY, null) { lemmy.page(recipe, it) }
+        val blob = download(candidate.url, request, Provider.LEMMY)
+        return image("lemmy:${candidate.id}", blob, Provider.LEMMY, candidate)
+    }
+
+    private suspend fun pixabay(source: Source, recipe: Recipe.Pixabay, request: Request): Image {
+        if (!request.online) throw SampleException(Failure.Metered)
+        val candidate = next(source.id, Provider.PIXABAY, null) { pixabay.page(recipe, it) }
+        val blob = download(candidate.url, request, Provider.PIXABAY)
+        return image("pixabay:${candidate.id}", blob, Provider.PIXABAY, candidate)
+    }
+
+    private suspend fun next(
+        sourceId: String,
+        providerKind: Provider,
+        pick: Pick?,
+        fetch: suspend (Int) -> List<Candidate>,
+    ): Candidate {
+        queued(sourceId)?.let { return it }
+        var number = store.current().state(sourceId).page
+        var found = ordered(provider(providerKind) { fetch(number) }, pick)
+        if (found.isEmpty() && number > 1) {
+            number = 1
+            found = ordered(provider(providerKind) { fetch(1) }, pick)
+        }
+        val first = found.firstOrNull() ?: throw SampleException(Failure.Empty(providerKind))
+        store.update { it.withState(sourceId) { state -> state.copy(candidates = found.drop(1), page = number + 1) } }
+        return first
+    }
+
+    private fun ordered(candidates: List<Candidate>, pick: Pick?): List<Candidate> =
+        if (pick == Pick.RANDOM) candidates.shuffled() else candidates
 
     private suspend fun folder(source: Source, recipe: Recipe.Folder, request: Request): Image {
         val entries = try {

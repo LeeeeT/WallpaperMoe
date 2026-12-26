@@ -12,14 +12,23 @@ import dev.leeeet.wallpapermoe.service.AndroidDevice
 import dev.leeeet.wallpapermoe.service.Changer
 import dev.leeeet.wallpapermoe.service.ColorUpdate
 import dev.leeeet.wallpapermoe.service.WorkPrepareScheduler
+import dev.leeeet.wallpapermoe.source.Bing
 import dev.leeeet.wallpapermoe.source.Cover
 import dev.leeeet.wallpapermoe.source.Folders
+import dev.leeeet.wallpapermoe.source.GooglePixel
+import dev.leeeet.wallpapermoe.source.Lemmy
+import dev.leeeet.wallpapermoe.source.Nasa
 import dev.leeeet.wallpapermoe.source.NekosBest
+import dev.leeeet.wallpapermoe.source.Owalls
 import dev.leeeet.wallpapermoe.source.Pandora
+import dev.leeeet.wallpapermoe.source.Picsum
+import dev.leeeet.wallpapermoe.source.Pixabay
 import dev.leeeet.wallpapermoe.source.Pixiv
 import dev.leeeet.wallpapermoe.source.Sampler
+import dev.leeeet.wallpapermoe.source.Spotlight
 import dev.leeeet.wallpapermoe.source.Unsplash
 import dev.leeeet.wallpapermoe.source.Wallhaven
+import dev.leeeet.wallpapermoe.source.Wikipedia
 import java.io.File
 import java.util.UUID
 import kotlin.math.max
@@ -46,6 +55,7 @@ class Graph(context: Context) {
     val folders = Folders(context)
     val nekosBest: NekosBest
     val pandora: Pandora
+    val pixel: GooglePixel
     val pixiv: Pixiv
     val changer: Changer
     val backups = Backups(store, blobs)
@@ -61,7 +71,15 @@ class Graph(context: Context) {
             locale = { context.resources.configuration.locales[0].toString() },
         )
         pixiv = Pixiv(http, store, language = { context.resources.configuration.locales[0].toLanguageTag() })
-        val sampler = Sampler(store, blobs, http, Wallhaven(http), pixiv, Unsplash(http), nekosBest, pandora, folders, cover = { cover(context, it) })
+        pixel = GooglePixel(http)
+        val sampler = Sampler(
+            store, blobs, http,
+            Wallhaven(http), pixiv, Unsplash(http), nekosBest, pandora,
+            Picsum(http), Bing(http), Wikipedia(http), Nasa(http),
+            Spotlight(http) { context.resources.configuration.locales[0].country },
+            pixel, Owalls(http), Lemmy(http), Pixabay(http),
+            folders, cover = { cover(context, it) },
+        )
         changer = Changer(store, sampler, scope, AndroidDevice(context), WorkPrepareScheduler(context))
     }
 

@@ -38,6 +38,15 @@ Wallpaper Moe 是一款会自动更换的动态壁纸。它从在线图库、本
 | **稍后使用** | 保存另一个来源的壁纸并重复使用，离线时也可以。 |
 | **收藏** | 随机或按你的顺序使用你点过爱心的壁纸。 |
 | **设备文件夹** | 使用本机某个文件夹及其子文件夹中的图片。 |
+| **Picsum** | 从 picsum.photos 随机或轮流获取照片。 |
+| **Bing** | 以你选择的分辨率获取 Bing 每日一图。 |
+| **Wikipedia** | 获取 Wikipedia 每日一图，可按最新优先或随机。 |
+| **NASA** | 获取 NASA 每日一图，可按最新优先或随机。 |
+| **Spotlight** | 按国家获取 Microsoft Spotlight 图片，可选竖屏、横屏或两者。 |
+| **Google Pixel** | 从 Google Pixel 壁纸合集获取壁纸，可选单个类别或全部类别。 |
+| **OWalls** | 获取 OWalls 合集中的明亮或深色图片。 |
+| **Lemmy** | 从你命名的 Lemmy 社区按所选排序和帖子类型获取图片。 |
+| **Pixabay** | 按文本、宽高比、颜色和内容类型搜索 Pixabay 照片、插画或矢量图。 |
 
 ## 安装
 
@@ -62,6 +71,8 @@ Wallpaper Moe 没有广告、分析或跟踪。所有数据都保留在本机，
 - 发往 Unsplash 的请求包含关键词和宽高比。
 - 发往 Nekos.best 的请求包含作品类型。
 - 发往 Pandora 的请求包含应用版本、语言、屏幕宽度、时间，以及为此次安装生成的随机标识符。
+- 发往 Picsum、Bing、Wikipedia、NASA、Spotlight、Google Pixel、OWalls 和 Pixabay 的请求包含你选择的筛选条件。发往 Pixabay 的请求还包含你的搜索文本。
+- 发往 Lemmy 的请求包含社区名称、排序和帖子类型，并发送到 lemmy.ml 实例。
 - 设备文件夹来源只读取你选择的文件夹。
 
 备份文件不包含 Wallhaven API 密钥和 pixiv 登录信息。在其他设备上导入备份后，请重新设置。

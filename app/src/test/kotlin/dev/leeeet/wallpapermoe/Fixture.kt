@@ -11,14 +11,23 @@ import dev.leeeet.wallpapermoe.net.Http
 import dev.leeeet.wallpapermoe.service.Changer
 import dev.leeeet.wallpapermoe.service.Device
 import dev.leeeet.wallpapermoe.service.PrepareScheduler
+import dev.leeeet.wallpapermoe.source.Bing
 import dev.leeeet.wallpapermoe.source.Cover
 import dev.leeeet.wallpapermoe.source.Folders
+import dev.leeeet.wallpapermoe.source.GooglePixel
+import dev.leeeet.wallpapermoe.source.Lemmy
+import dev.leeeet.wallpapermoe.source.Nasa
 import dev.leeeet.wallpapermoe.source.NekosBest
+import dev.leeeet.wallpapermoe.source.Owalls
 import dev.leeeet.wallpapermoe.source.Pandora
+import dev.leeeet.wallpapermoe.source.Picsum
+import dev.leeeet.wallpapermoe.source.Pixabay
 import dev.leeeet.wallpapermoe.source.Pixiv
 import dev.leeeet.wallpapermoe.source.Sampler
+import dev.leeeet.wallpapermoe.source.Spotlight
 import dev.leeeet.wallpapermoe.source.Unsplash
 import dev.leeeet.wallpapermoe.source.Wallhaven
+import dev.leeeet.wallpapermoe.source.Wikipedia
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
@@ -70,6 +79,9 @@ class Fixture(dir: File) : AutoCloseable {
             Unsplash(http),
             NekosBest(http),
             Pandora(http, installId = { "install" }, screenWidth = { 1080 }, locale = { "en" }),
+            Picsum(http), Bing(http), Wikipedia(http), Nasa(http),
+            Spotlight(http) { "US" },
+            GooglePixel(http), Owalls(http), Lemmy(http), Pixabay(http),
             Folders(ContextWrapper(null)),
             cover = { Cover(1080, 2400) },
             now = { time },
@@ -104,6 +116,11 @@ class FakeNetwork : Interceptor {
         val (code, body) = when {
             down -> 503 to ""
             request.url.host == "unsplash.com" -> 200 to page().joinToString(",", "[", "]", transform = ::photo)
+            request.url.host == "picsum.photos" && request.url.pathSegments.firstOrNull() == "v2" ->
+                200 to (7..9).joinToString(",", "[", "]") { id ->
+                    """{"id":"$id","author":"Artist","width":5000,"height":3333,"url":"https://unsplash.com/photos/$id","download_url":"https://picsum.photos/id/$id/5000/3333"}"""
+                }
+            request.url.host == "picsum.photos" -> 200 to "image-${request.url.pathSegments.getOrNull(1)}"
             request.url.host == IMAGES -> 200 to request.url.pathSegments.last()
             else -> 404 to ""
         }

@@ -118,6 +118,21 @@ class ModelTest {
     }
 
     @Test
+    fun `separating the lock screen copies the home feed and leaves home unchanged`() {
+        val shown = data.showing(Screen.HOME, image("home"), 1)
+        val separate = shown.separatingLock()
+        assertEquals(Feed("c"), separate.home)
+        assertEquals(Feed("c"), separate.lock)
+        assertEquals("home", separate.shown(Screen.LOCK)?.image?.id)
+        val changed = separate.showing(Screen.LOCK, image("lock"), 2)
+        assertEquals("home", changed.shown(Screen.HOME)?.image?.id)
+        assertEquals("lock", changed.shown(Screen.LOCK)?.image?.id)
+        assertEquals(separate, separate.separatingLock())
+        val own = data.withFeed(Screen.LOCK, Feed("w"))
+        assertEquals(own, own.separatingLock())
+    }
+
+    @Test
     fun `prepared images stay referenced until they are shown or their feed changes`() {
         val ready = data.withPrepared(Screen.HOME, image("a")).withPrepared(Screen.HOME, image("b"))
         assertEquals(setOf("blob-a", "blob-b"), ready.blobs())

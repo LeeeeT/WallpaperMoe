@@ -394,6 +394,15 @@ val Kind.icon: Int
         Kind.FOLDER -> R.drawable.ic_folder
         Kind.SAVE_FOR_LATER -> R.drawable.ic_inventory_2
         Kind.COMBINE -> R.drawable.ic_call_merge
+        Kind.PICSUM -> R.drawable.ic_photo_camera
+        Kind.BING -> R.drawable.ic_public
+        Kind.WIKIPEDIA -> R.drawable.ic_search
+        Kind.NASA -> R.drawable.ic_palette
+        Kind.SPOTLIGHT -> R.drawable.ic_brush
+        Kind.PIXEL -> R.drawable.ic_palette
+        Kind.OWALLS -> R.drawable.ic_brush
+        Kind.LEMMY -> R.drawable.ic_list
+        Kind.PIXABAY -> R.drawable.ic_search
     }
 
 @Composable

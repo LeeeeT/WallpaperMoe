@@ -23,9 +23,17 @@ Sources
 - Save for later saves wallpapers from a different source and uses them again, also when you are offline.
 - Favorites uses the wallpapers that you marked with a heart, at random or in your order.
 - Device folder uses the images in a folder on your device.
+- Picsum gets photos from picsum.photos, at random or in turn.
+- Bing gets the Bing picture of the day in the resolution that you select.
+- Wikipedia and NASA get their pictures of the day, newest first or at random.
+- Spotlight gets Microsoft Spotlight pictures for a country.
+- Google Pixel gets wallpapers from the Google Pixel collection.
+- OWalls gets light or dark pictures from the OWalls collection.
+- Lemmy gets pictures from a Lemmy community that you name.
+- Pixabay searches Pixabay photos, illustrations and vectors.
 
 Privacy
 
 Wallpaper Moe has no ads, no analytics and no tracking. All data stays on the device. The app connects only to the providers of the sources that you configure. Pandora requests contain the app version, the language, the screen width, the time and a random identifier for this installation. The app sends your Wallhaven API key only for searches that include NSFW images. The pixiv sign-in token stays on the device.
 
-Wallpaper Moe requires Android 14 or newer. It has no connection with wallhaven.cc, pixiv, Unsplash, Nekos.best or Xiaomi, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.
+Wallpaper Moe requires Android 14 or newer. It has no connection with wallhaven.cc, pixiv, Unsplash, Nekos.best, Xiaomi, Picsum, Microsoft, Wikipedia, NASA, Google, Lemmy or Pixabay, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.

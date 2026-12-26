@@ -7,7 +7,10 @@ import kotlinx.serialization.Serializable
 enum class Screen { HOME, LOCK }
 
 @Serializable
-enum class Provider { WALLHAVEN, PIXIV, UNSPLASH, NEKOS_BEST, PANDORA, FOLDER }
+enum class Provider {
+    WALLHAVEN, PIXIV, UNSPLASH, NEKOS_BEST, PANDORA, FOLDER,
+    PICSUM, BING, WIKIPEDIA, NASA, SPOTLIGHT, PIXEL, OWALLS, LEMMY, PIXABAY,
+}
 
 @Serializable
 data class Image(

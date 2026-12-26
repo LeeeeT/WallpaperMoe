@@ -68,6 +68,9 @@ fun AppData.placing(sourceId: String, placement: Placement): AppData {
 fun AppData.withActiveFeed(screen: Screen, change: (Feed) -> Feed): AppData =
     withFeed(feedOwner(screen), change(activeFeed(screen)))
 
+fun AppData.separatingLock(): AppData =
+    if (lock == null) withFeed(Screen.LOCK, home) else this
+
 fun AppData.withAppearance(screen: Screen, appearance: Appearance): AppData = when (screen) {
     Screen.HOME -> copy(homeAppearance = appearance)
     Screen.LOCK -> copy(lockAppearance = appearance)
