@@ -75,8 +75,15 @@ import androidx.compose.ui.unit.dp
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.data.moeJson
 import dev.leeeet.wallpapermoe.model.AppData
+import dev.leeeet.wallpapermoe.model.BingResolution
 import dev.leeeet.wallpapermoe.model.Channel
 import dev.leeeet.wallpapermoe.model.CombineMode
+import dev.leeeet.wallpapermoe.model.LemmySort
+import dev.leeeet.wallpapermoe.model.LemmyType
+import dev.leeeet.wallpapermoe.model.OwallStyle
+import dev.leeeet.wallpapermoe.model.PixabayCategory
+import dev.leeeet.wallpapermoe.model.PixabayColor
+import dev.leeeet.wallpapermoe.model.PixabayContent
 import dev.leeeet.wallpapermoe.model.Pick
 import dev.leeeet.wallpapermoe.model.PixivFeed
 import dev.leeeet.wallpapermoe.model.PixivRanking
@@ -91,6 +98,7 @@ import dev.leeeet.wallpapermoe.model.generatedName
 import dev.leeeet.wallpapermoe.model.inputs
 import dev.leeeet.wallpapermoe.model.newRecipe
 import dev.leeeet.wallpapermoe.model.problems
+import java.util.Locale
 import java.util.UUID
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -122,6 +130,9 @@ private fun Problem.subject(source: Source): Any? {
         Problem.NEKOS_BEST_CATEGORY -> (recipe as? Recipe.NekosBest)?.categories
         Problem.PANDORA_CHANNEL -> (recipe as? Recipe.Pandora)?.channels
         Problem.FOLDER_MISSING -> (recipe as? Recipe.Folder)?.treeUri
+        Problem.SPOTLIGHT_ASPECT -> (recipe as? Recipe.Spotlight)?.run { listOf(portrait, landscape) }
+        Problem.PIXABAY_ASPECT -> (recipe as? Recipe.Pixabay)?.run { listOf(portrait, landscape) }
+        Problem.LEMMY_COMMUNITY -> (recipe as? Recipe.Lemmy)?.community
         Problem.SAVE_FOR_LATER_SOURCE -> (recipe as? Recipe.SaveForLater)?.sourceId
         Problem.COMBINE_SOURCES, Problem.INPUT_MISSING, Problem.INPUT_CYCLE -> recipe.inputs
     }
@@ -235,6 +246,15 @@ fun EditorScreen(route: Route.Editor, model: MoeViewModel, data: AppData, open: 
                                 is Recipe.Folder -> FolderEditor(recipe, context)
                                 is Recipe.Favorites -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
                                 is Recipe.SaveForLater -> SaveForLaterEditor(recipe, context)
+                                is Recipe.Picsum -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
+                                is Recipe.Bing -> BingEditor(recipe, context)
+                                is Recipe.Wikipedia -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
+                                is Recipe.Nasa -> PickGroup(recipe.pick) { context.update(recipe.copy(pick = it)) }
+                                is Recipe.Spotlight -> SpotlightEditor(recipe, context)
+                                is Recipe.Pixel -> PixelEditor(recipe, context)
+                                is Recipe.Owalls -> OwallsEditor(recipe, context)
+                                is Recipe.Lemmy -> LemmyEditor(recipe, context)
+                                is Recipe.Pixabay -> PixabayEditor(recipe, context)
                                 is Recipe.Combine -> Unit
                             }
                         }
@@ -424,6 +444,148 @@ private fun UnsplashEditor(recipe: Recipe.Unsplash, context: EditorContext) {
     ChipGroup(stringResource(R.string.orientation_title), Problem.UNSPLASH_ASPECT, context, Problem.UNSPLASH_ASPECT) {
         Toggle(stringResource(R.string.orientation_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
         Toggle(stringResource(R.string.orientation_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+    }
+}
+
+@Composable
+private fun BingEditor(recipe: Recipe.Bing, context: EditorContext) {
+    ChoiceItem(
+        title = stringResource(R.string.bing_resolution_title),
+        options = BingResolution.entries,
+        selected = recipe.resolution,
+        onSelect = { context.update(recipe.copy(resolution = it)) },
+        shapes = segment(0, 1),
+    ) { it.label }
+}
+
+@Composable
+private fun SpotlightEditor(recipe: Recipe.Spotlight, context: EditorContext) {
+    val update = context.update
+    val countries = remember { listOf("") + Locale.getISOCountries().sorted() }
+    ChoiceItem(
+        title = stringResource(R.string.spotlight_country_title),
+        options = countries,
+        selected = recipe.country,
+        onSelect = { update(recipe.copy(country = it)) },
+        shapes = segment(0, 1),
+    ) { if (it.isEmpty()) stringResource(R.string.spotlight_country_default) else it }
+    ChipGroup(stringResource(R.string.orientation_title), Problem.SPOTLIGHT_ASPECT, context, Problem.SPOTLIGHT_ASPECT) {
+        Toggle(stringResource(R.string.orientation_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
+        Toggle(stringResource(R.string.orientation_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+    }
+}
+
+@Composable
+private fun PixelEditor(recipe: Recipe.Pixel, context: EditorContext) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.pixel_category_title)
+    PickerItem(
+        title = title,
+        value = recipe.category.ifEmpty { stringResource(R.string.pixel_category_all) },
+        error = null,
+        onClick = { choosing = true },
+    )
+    if (choosing) {
+        RemoteSheet(
+            title = title,
+            failure = stringResource(R.string.pixel_categories_unavailable),
+            load = context.model::pixelCategories,
+            onDismiss = { choosing = false },
+        ) { categories ->
+            SheetList {
+                segmentedItems(listOf("") + categories, key = { it }) { category, shapes ->
+                    RadioItem(
+                        label = category.ifEmpty { stringResource(R.string.pixel_category_all) },
+                        selected = recipe.category == category,
+                        onClick = {
+                            context.update(recipe.copy(category = category))
+                            choosing = false
+                        },
+                        shapes = shapes,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwallsEditor(recipe: Recipe.Owalls, context: EditorContext) {
+    ChoiceItem(
+        title = stringResource(R.string.owall_style_title),
+        options = OwallStyle.entries,
+        selected = recipe.style,
+        onSelect = { context.update(recipe.copy(style = it)) },
+        shapes = segment(0, 1),
+    ) { stringResource(it.label) }
+}
+
+@Composable
+private fun LemmyEditor(recipe: Recipe.Lemmy, context: EditorContext) {
+    val update = context.update
+    InputField(
+        value = recipe.community,
+        onChange = { update(recipe.copy(community = it)) },
+        label = stringResource(R.string.lemmy_community_label),
+        hint = stringResource(R.string.lemmy_community_hint),
+        error = problemText(context, Problem.LEMMY_COMMUNITY),
+        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        ChoiceItem(
+            title = stringResource(R.string.wallhaven_order),
+            options = LemmySort.entries,
+            selected = recipe.sort,
+            onSelect = { update(recipe.copy(sort = it)) },
+            shapes = segment(0, 2),
+        ) { stringResource(it.label) }
+        ChoiceItem(
+            title = stringResource(R.string.lemmy_type_title),
+            options = LemmyType.entries,
+            selected = recipe.postType,
+            onSelect = { update(recipe.copy(postType = it)) },
+            shapes = segment(1, 2),
+        ) { stringResource(it.label) }
+    }
+}
+
+@Composable
+private fun PixabayEditor(recipe: Recipe.Pixabay, context: EditorContext) {
+    val update = context.update
+    InputField(
+        value = recipe.query,
+        onChange = { update(recipe.copy(query = it)) },
+        label = stringResource(R.string.search_label),
+        hint = stringResource(R.string.wallhaven_search_hint),
+        error = null,
+        keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+    )
+    ChoiceItem(
+        title = stringResource(R.string.wallhaven_categories),
+        options = PixabayCategory.entries,
+        selected = recipe.category,
+        onSelect = { update(recipe.copy(category = it)) },
+        shapes = segment(0, 1),
+    ) { stringResource(it.label) }
+    ChipGroup(stringResource(R.string.orientation_title), Problem.PIXABAY_ASPECT, context, Problem.PIXABAY_ASPECT) {
+        Toggle(stringResource(R.string.orientation_portrait), recipe.portrait) { update(recipe.copy(portrait = !recipe.portrait)) }
+        Toggle(stringResource(R.string.orientation_landscape), recipe.landscape) { update(recipe.copy(landscape = !recipe.landscape)) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        ChoiceItem(
+            title = stringResource(R.string.pixabay_color_title),
+            options = PixabayColor.entries,
+            selected = recipe.color,
+            onSelect = { update(recipe.copy(color = it)) },
+            shapes = segment(0, 2),
+        ) { stringResource(it.label) }
+        ChoiceItem(
+            title = stringResource(R.string.pixabay_content_title),
+            options = PixabayContent.entries,
+            selected = recipe.content,
+            onSelect = { update(recipe.copy(content = it)) },
+            shapes = segment(1, 2),
+        ) { stringResource(it.label) }
     }
 }
 

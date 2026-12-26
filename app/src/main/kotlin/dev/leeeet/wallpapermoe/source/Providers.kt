@@ -1,9 +1,13 @@
 package dev.leeeet.wallpapermoe.source
 
 import dev.leeeet.wallpapermoe.BuildConfig
+import dev.leeeet.wallpapermoe.model.BingResolution
 import dev.leeeet.wallpapermoe.model.Candidate
 import dev.leeeet.wallpapermoe.model.Channel
+import dev.leeeet.wallpapermoe.model.OwallStyle
 import dev.leeeet.wallpapermoe.model.Recipe
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import dev.leeeet.wallpapermoe.net.Http
 import dev.leeeet.wallpapermoe.net.RequestGate
 import kotlin.math.ceil
@@ -250,4 +254,442 @@ class Pandora(
     private companion object {
         const val LARGEST_WIDTH = 4096
     }
+}
+
+class Picsum(private val http: Http) {
+    suspend fun page(page: Int, cover: Cover): List<Candidate> {
+        val url = "https://picsum.photos/v2/list".toHttpUrl().newBuilder()
+            .addQueryParameter("page", page.toString())
+            .addQueryParameter("limit", PAGE_SIZE.toString())
+            .build()
+        return parse(http.text(url), cover)
+    }
+
+    fun parse(body: String, cover: Cover): List<Candidate> =
+        http.json.decodeFromString<List<Photo>>(body).mapNotNull { photo ->
+            val id = photo.id?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val sized = "https://picsum.photos/id/$id/${cover.width}/${cover.height}".toHttpUrlOrNull() ?: return@mapNotNull null
+            Candidate(
+                id = id,
+                url = sized.toString(),
+                pageUrl = photo.url.webUrl(),
+                artist = photo.author?.trim()?.ifEmpty { null },
+            )
+        }
+
+    @Serializable
+    private data class Photo(
+        val id: String? = null,
+        val author: String? = null,
+        val url: String? = null,
+    )
+
+    private companion object {
+        const val PAGE_SIZE = 100
+    }
+}
+
+class Bing(private val http: Http) {
+    suspend fun images(resolution: BingResolution): List<Candidate> {
+        val url = "https://www.bing.com/HPImageArchive.aspx".toHttpUrl().newBuilder()
+            .addQueryParameter("format", "js")
+            .addQueryParameter("idx", "0")
+            .addQueryParameter("n", "7")
+            .build()
+        return parse(http.text(url), resolution)
+    }
+
+    fun parse(body: String, resolution: BingResolution): List<Candidate> =
+        http.json.decodeFromString<Response>(body).images.mapNotNull { image ->
+            val base = image.urlBase?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val url = "https://www.bing.com${base}_${resolution.suffix}.jpg".toHttpUrlOrNull() ?: return@mapNotNull null
+            Candidate(
+                id = base,
+                url = url.toString(),
+                pageUrl = image.quiz?.let { "https://www.bing.com$it" },
+                title = image.title?.trim()?.ifEmpty { null },
+                artist = image.copyright?.trim()?.ifEmpty { null },
+            )
+        }.shuffled()
+
+    @Serializable
+    private data class Response(val images: List<Image> = emptyList())
+
+    @Serializable
+    private data class Image(
+        @SerialName("urlbase") val urlBase: String? = null,
+        val title: String? = null,
+        val copyright: String? = null,
+        val quiz: String? = null,
+    )
+}
+
+class Wikipedia(private val http: Http) {
+    suspend fun page(page: Int): List<Candidate> {
+        val titles = (0 until PAGE_SIZE).joinToString("|") { offset ->
+            val date = LocalDate.now().minusDays(((page - 1) * PAGE_SIZE + offset).toLong())
+            PREFIX + date.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        }
+        val url = "https://en.wikipedia.org/w/api.php".toHttpUrl().newBuilder().apply {
+            addQueryParameter("action", "query")
+            addQueryParameter("format", "json")
+            addQueryParameter("generator", "images")
+            addQueryParameter("prop", "imageinfo")
+            addQueryParameter("iiprop", "url|size")
+            addQueryParameter("titles", titles)
+        }.build()
+        return parse(http.text(url))
+    }
+
+    fun parse(body: String): List<Candidate> =
+        http.json.decodeFromString<Response>(body).query?.pages?.values.orEmpty().mapNotNull { page ->
+            val info = page.imageInfo.firstOrNull() ?: return@mapNotNull null
+            val url = info.url?.cleanUrl() ?: return@mapNotNull null
+            val title = page.title?.removePrefix("File:")?.substringBeforeLast(".")?.trim()?.ifEmpty { null }
+            Candidate(
+                id = page.title?.takeIf(String::isNotBlank) ?: url,
+                url = url,
+                pageUrl = info.descriptionUrl.webUrl(),
+                title = title,
+            )
+        }
+
+    @Serializable
+    private data class Response(val query: Query? = null)
+
+    @Serializable
+    private data class Query(val pages: Map<String, Page> = emptyMap())
+
+    @Serializable
+    private data class Page(
+        val title: String? = null,
+        @SerialName("imageinfo") val imageInfo: List<ImageInfo> = emptyList(),
+    )
+
+    @Serializable
+    private data class ImageInfo(
+        val url: String? = null,
+        @SerialName("descriptionurl") val descriptionUrl: String? = null,
+    )
+
+    private companion object {
+        const val PAGE_SIZE = 10
+        const val PREFIX = "Template:POTD/"
+    }
+}
+
+class Nasa(private val http: Http) {
+    private val gate = RequestGate(60_000L / 30)
+
+    suspend fun page(page: Int): List<Candidate> {
+        gate.await()
+        val url = "https://science.nasa.gov/wp-json/wp/v2/apod-basic".toHttpUrl().newBuilder()
+            .addQueryParameter("page", page.toString())
+            .addQueryParameter("per_page", PAGE_SIZE.toString())
+            .build()
+        return parse(http.text(url))
+    }
+
+    fun parse(body: String): List<Candidate> =
+        http.json.decodeFromString<List<Entry>>(body).mapNotNull { entry ->
+            if (entry.mediaType != "image") return@mapNotNull null
+            val url = entry.hdUrl.webUrl() ?: return@mapNotNull null
+            Candidate(
+                id = entry.postId?.toString() ?: entry.date.takeIf(String::isNotBlank) ?: url,
+                url = url,
+                pageUrl = entry.url.webUrl(),
+                title = entry.title?.trim()?.ifEmpty { null },
+                artist = entry.copyright?.trim()?.ifEmpty { null },
+            )
+        }
+
+    @Serializable
+    private data class Entry(
+        val date: String = "",
+        @SerialName("post_id") val postId: Int? = null,
+        val title: String? = null,
+        val url: String? = null,
+        @SerialName("hdurl") val hdUrl: String? = null,
+        @SerialName("media_type") val mediaType: String? = null,
+        val copyright: String? = null,
+    )
+
+    private companion object {
+        const val PAGE_SIZE = 10
+    }
+}
+
+class Spotlight(
+    private val http: Http,
+    private val defaultCountry: () -> String,
+) {
+    suspend fun images(recipe: Recipe.Spotlight, cover: Cover): List<Candidate> {
+        val country = recipe.country.trim().uppercase().ifEmpty { defaultCountry().uppercase() }.ifEmpty { "US" }
+        val url = "https://fd.api.iris.microsoft.com/v4/api/selection".toHttpUrl().newBuilder()
+            .addQueryParameter("country", country)
+            .addQueryParameter("locale", "en-$country")
+            .addQueryParameter("fmt", "json")
+            .addQueryParameter("placement", PLACEMENT)
+            .addQueryParameter("bcnt", "4")
+            .build()
+        return parse(http.text(url), recipe, cover)
+    }
+
+    fun parse(body: String, recipe: Recipe.Spotlight, cover: Cover): List<Candidate> {
+        val portraitScreen = cover.height >= cover.width
+        val response = http.json.decodeFromString<Response>(body)
+        return response.batchrsp.items.mapNotNull { item ->
+            val ad = runCatching { http.json.decodeFromString<Spot>(item.item).ad }.getOrNull() ?: return@mapNotNull null
+            val portrait = ad.portraitImage?.asset.webUrl()
+            val landscape = ad.landscapeImage?.asset.webUrl()
+            val url = when {
+                recipe.portrait && recipe.landscape -> if (portraitScreen) portrait ?: landscape else landscape ?: portrait
+                recipe.portrait -> portrait ?: landscape
+                else -> landscape ?: portrait
+            } ?: return@mapNotNull null
+            Candidate(
+                id = ad.entityId?.takeIf(String::isNotBlank) ?: url,
+                url = url,
+                pageUrl = ad.ctaUri?.removePrefix("microsoft-edge:")?.webUrl(),
+                title = ad.title?.trim()?.ifEmpty { null },
+                artist = ad.copyright?.trim()?.ifEmpty { null },
+            )
+        }.shuffled()
+    }
+
+    @Serializable
+    private data class Response(val batchrsp: Batch = Batch())
+
+    @Serializable
+    private data class Batch(val items: List<Item> = emptyList())
+
+    @Serializable
+    private data class Item(val item: String = "")
+
+    @Serializable
+    private data class Spot(val ad: Ad = Ad())
+
+    @Serializable
+    private data class Ad(
+        val title: String? = null,
+        val copyright: String? = null,
+        val ctaUri: String? = null,
+        val entityId: String? = null,
+        val portraitImage: Asset? = null,
+        val landscapeImage: Asset? = null,
+    )
+
+    @Serializable
+    private data class Asset(val asset: String? = null)
+
+    private companion object {
+        const val PLACEMENT = "88000820"
+    }
+}
+
+class GooglePixel(private val http: Http) {
+    internal data class Entry(val candidate: Candidate, val category: String)
+
+    @Volatile
+    private var entries: List<Entry>? = null
+
+    suspend fun categories(): List<String> = all().map(Entry::category).distinct().sorted()
+
+    suspend fun images(category: String): List<Candidate> {
+        val wanted = category.trim()
+        return all().filter { wanted.isEmpty() || it.category == wanted }.map(Entry::candidate).shuffled()
+    }
+
+    private suspend fun all(): List<Entry> = entries ?: run {
+        val body = http.text("https://api.github.com/repos/wacko1805/Pixel-Wallpapers/git/trees/main?recursive=1".toHttpUrl())
+        parse(body).also { entries = it }
+    }
+
+    internal fun parse(body: String): List<Entry> =
+        http.json.decodeFromString<Response>(body).tree.mapNotNull { item ->
+            val path = item.path?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            if (!path.lowercase().endsWith(".jpg") && !path.lowercase().endsWith(".png")) return@mapNotNull null
+            val url = RAW.toHttpUrl().newBuilder().addPathSegments(path).build().toString()
+            val category = path.substringBefore("/")
+            val title = path.substringAfterLast("/").substringBeforeLast(".").ifEmpty { null }
+            Entry(Candidate(id = path, url = url, title = title), category)
+        }
+
+    @Serializable
+    private data class Response(val tree: List<Item> = emptyList())
+
+    @Serializable
+    private data class Item(val path: String? = null)
+
+    private companion object {
+        const val RAW = "https://raw.githubusercontent.com/wacko1805/Pixel-Wallpapers/main/"
+    }
+}
+
+class Owalls(private val http: Http) {
+    @Volatile
+    private var cached: List<Candidate>? = null
+
+    suspend fun images(style: OwallStyle): List<Candidate> {
+        val all = cached ?: parse(http.text(GIST.toHttpUrl())).also { cached = it }
+        return all.filter { style.apiValue.isEmpty() || it.id.endsWith("-${style.apiValue}") }.shuffled()
+    }
+
+    fun parse(body: String): List<Candidate> {
+        val root = http.json.parseToJsonElement(body).jsonObject
+        return root.flatMap { (id, value) ->
+            value.jsonObject.mapNotNull { (style, urlElement) ->
+                val url = urlElement.jsonPrimitive.content.webUrl() ?: return@mapNotNull null
+                Candidate(id = "$id-$style", url = url)
+            }
+        }
+    }
+
+    private companion object {
+        const val GIST = "https://gist.githubusercontent.com/tanujnotes/85e2d0343ace71e76615ac346fbff82b/raw"
+    }
+}
+
+class Lemmy(private val http: Http) {
+    private val gate = RequestGate(60_000L / 60)
+
+    suspend fun page(recipe: Recipe.Lemmy, page: Int): List<Candidate> {
+        gate.await()
+        val url = "$BASE/api/v3/post/list".toHttpUrl().newBuilder().apply {
+            addQueryParameter("page", page.toString())
+            addQueryParameter("community_name", recipe.community.trim())
+            addQueryParameter("limit", PAGE_SIZE.toString())
+            addQueryParameter("type_", recipe.postType.apiValue)
+            addQueryParameter("sort", recipe.sort.apiValue)
+        }.build()
+        return parse(http.text(url))
+    }
+
+    fun parse(body: String): List<Candidate> =
+        http.json.decodeFromString<Response>(body).posts.mapNotNull { view ->
+            val post = view.post
+            val url = imageUrl(post.url) ?: imageUrl(post.thumbnailUrl) ?: return@mapNotNull null
+            Candidate(
+                id = post.id.toString(),
+                url = url,
+                pageUrl = post.apId.webUrl(),
+                title = post.name?.trim()?.ifEmpty { null },
+                artist = view.creator?.name?.trim()?.ifEmpty { null },
+            )
+        }
+
+    private fun imageUrl(raw: String?): String? {
+        val parsed = raw?.toHttpUrlOrNull() ?: return null
+        val unwrapped = parsed.queryParameter("url")?.toHttpUrlOrNull() ?: parsed
+        val name = unwrapped.pathSegments.lastOrNull()?.lowercase() ?: return null
+        if (listOf(".jpg", ".jpeg", ".png", ".webp").none(name::endsWith)) return null
+        return unwrapped.toString()
+    }
+
+    @Serializable
+    private data class Response(val posts: List<PostView> = emptyList())
+
+    @Serializable
+    private data class PostView(
+        val post: Post = Post(),
+        val creator: Creator? = null,
+    )
+
+    @Serializable
+    private data class Post(
+        val id: Int = 0,
+        val name: String? = null,
+        val url: String? = null,
+        @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+        @SerialName("ap_id") val apId: String? = null,
+    )
+
+    @Serializable
+    private data class Creator(val name: String? = null)
+
+    private companion object {
+        const val BASE = "https://lemmy.ml"
+        const val PAGE_SIZE = 20
+    }
+}
+
+class Pixabay(private val http: Http) {
+    private val gate = RequestGate(60_000L / 60)
+
+    suspend fun page(recipe: Recipe.Pixabay, page: Int): List<Candidate> {
+        gate.await()
+        val url = "https://pixabay.com".toHttpUrl().newBuilder().apply {
+            addPathSegment(recipe.category.apiValue)
+            addPathSegment("search")
+            val query = recipe.query.trim()
+            if (query.isNotEmpty()) addPathSegment(query)
+            addQueryParameter("pagi", page.toString())
+            if (recipe.portrait != recipe.landscape) {
+                addQueryParameter("orientation", if (recipe.portrait) "vertical" else "horizontal")
+            }
+            if (recipe.color.apiValue.isNotEmpty()) addQueryParameter("colors", recipe.color.apiValue)
+            if (recipe.content.apiValue.isNotEmpty()) addQueryParameter("content_type", recipe.content.apiValue)
+        }.build()
+        return parse(http.text(url, HEADERS), recipe)
+    }
+
+    fun parse(body: String, recipe: Recipe.Pixabay): List<Candidate> =
+        http.json.decodeFromString<Response>(body).page.results.mapNotNull { result ->
+            if (result.nsfw) return@mapNotNull null
+            if (recipe.portrait && !recipe.landscape && result.height <= result.width) return@mapNotNull null
+            if (recipe.landscape && !recipe.portrait && result.width <= result.height) return@mapNotNull null
+            val url = listOfNotNull(
+                result.sources["large"],
+                result.sources["2x"],
+                result.sources["1x"],
+                result.sources.values.firstOrNull { it.toHttpUrlOrNull()?.encodedPath?.endsWith(".jpg") == true },
+            ).firstNotNullOfOrNull { it.webUrl() } ?: return@mapNotNull null
+            Candidate(
+                id = result.id.toString(),
+                url = url,
+                pageUrl = result.href?.let { if (it.startsWith("/")) "https://pixabay.com$it" else it.webUrl() },
+                title = result.alt?.trim()?.ifEmpty { null },
+                artist = result.user?.username?.trim()?.ifEmpty { null },
+                artistUrl = result.user?.profileUrl?.let { if (it.startsWith("/")) "https://pixabay.com$it" else it.webUrl() },
+            )
+        }
+
+    @Serializable
+    private data class Response(val page: Page = Page())
+
+    @Serializable
+    private data class Page(val results: List<Result> = emptyList())
+
+    @Serializable
+    private data class Result(
+        val id: Int = 0,
+        val href: String? = null,
+        val width: Int = 0,
+        val height: Int = 0,
+        val alt: String? = null,
+        val nsfw: Boolean = false,
+        val sources: Map<String, String> = emptyMap(),
+        val user: User? = null,
+    )
+
+    @Serializable
+    private data class User(
+        val username: String? = null,
+        @SerialName("profileUrl") val profileUrl: String? = null,
+    )
+
+    private companion object {
+        val HEADERS = mapOf(
+            "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0",
+            "x-bootstrap-cache-miss" to "1",
+            "x-fetch-bootstrap" to "1",
+        )
+    }
+}
+
+private fun String?.cleanUrl(): String? {
+    val parsed = this?.toHttpUrlOrNull() ?: return null
+    val builder = parsed.newBuilder()
+    parsed.queryParameterNames.filter { it.startsWith("utm_") }.forEach { builder.removeAllQueryParameters(it) }
+    return builder.build().toString()
 }

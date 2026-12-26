@@ -17,6 +17,7 @@ import dev.leeeet.wallpapermoe.model.Placement
 import dev.leeeet.wallpapermoe.model.Recipe
 import dev.leeeet.wallpapermoe.model.Screen
 import dev.leeeet.wallpapermoe.model.Source
+import dev.leeeet.wallpapermoe.model.separatingLock
 import dev.leeeet.wallpapermoe.model.blobs
 import dev.leeeet.wallpapermoe.model.placing
 import dev.leeeet.wallpapermoe.model.withActiveFeed
@@ -96,12 +97,16 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
         return ids.mapNotNull(known::get)
     }
 
-    fun changeNow(screen: Screen) {
+    fun changeNow(screen: Screen) = write {
+        if (screen == Screen.LOCK) graph.store.update { it.separatingLock() }
         graph.changer.changeNow(screen)
     }
 
     fun chooseSource(screen: Screen, sourceId: String) = write {
-        graph.store.update { it.withActiveFeed(screen) { feed -> feed.copy(sourceId = sourceId) } }
+        graph.store.update { data ->
+            (if (screen == Screen.LOCK) data.separatingLock() else data)
+                .withActiveFeed(screen) { feed -> feed.copy(sourceId = sourceId) }
+        }
         graph.changer.start()
     }
 
@@ -119,7 +124,10 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
     fun orderSources(ids: List<String>) = edit { it.withSourceOrder(ids) }
 
     fun setFrequency(screen: Screen, frequency: Frequency) =
-        edit { it.withActiveFeed(screen) { feed -> feed.copy(frequency = frequency) } }
+        edit { data ->
+            (if (screen == Screen.LOCK) data.separatingLock() else data)
+                .withActiveFeed(screen) { feed -> feed.copy(frequency = frequency) }
+        }
 
     fun setAppearance(screen: Screen, appearance: Appearance) = edit { it.withAppearance(screen, appearance) }
 
@@ -205,6 +213,8 @@ class MoeViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun channels(): List<Pandora.Listing>? = load { graph.pandora.channels() }
 
     suspend fun categories(): List<String>? = load { graph.nekosBest.categories() }
+
+    suspend fun pixelCategories(): List<String>? = load { graph.pixel.categories() }
 
     private fun edit(transform: (AppData) -> AppData) = write { graph.store.update(transform = transform) }
 

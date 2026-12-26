@@ -340,4 +340,79 @@
         <item quantity="one">%1$s bookmark or more</item>
         <item quantity="other">%1$s bookmarks or more</item>
     </plurals>
+    <string name="kind_picsum" translatable="false">Picsum</string>
+    <string name="kind_bing" translatable="false">Bing</string>
+    <string name="kind_wikipedia" translatable="false">Wikipedia</string>
+    <string name="kind_nasa" translatable="false">NASA</string>
+    <string name="kind_spotlight" translatable="false">Spotlight</string>
+    <string name="kind_pixel" translatable="false">Google Pixel</string>
+    <string name="kind_owalls" translatable="false">OWalls</string>
+    <string name="kind_lemmy" translatable="false">Lemmy</string>
+    <string name="kind_pixabay" translatable="false">Pixabay</string>
+    <string name="source_picker_picsum">Photos from Picsum</string>
+    <string name="source_picker_bing">Bing picture of the day</string>
+    <string name="source_picker_wikipedia">Wikipedia picture of the day</string>
+    <string name="source_picker_nasa">NASA picture of the day</string>
+    <string name="source_picker_spotlight">Microsoft Spotlight pictures</string>
+    <string name="source_picker_pixel">Google Pixel wallpapers</string>
+    <string name="source_picker_owalls">OWalls light and dark pictures</string>
+    <string name="source_picker_lemmy">Pictures from a Lemmy community</string>
+    <string name="source_picker_pixabay">Photos and art from Pixabay</string>
+    <string name="problem_lemmy_community">Enter a community, for example pics@lemmy.world</string>
+    <string name="bing_resolution_title">Resolution</string>
+    <string name="owall_style_title">Style</string>
+    <string name="owalls_all">Light and dark</string>
+    <string name="owalls_light">Light</string>
+    <string name="owalls_dark">Dark</string>
+    <string name="lemmy_community_label">Community</string>
+    <string name="lemmy_type_title">Type</string>
+    <string name="lemmy_type_all">All posts</string>
+    <string name="lemmy_type_local">Local only</string>
+    <string name="lemmy_sort_active">Active</string>
+    <string name="lemmy_sort_hot">Hot</string>
+    <string name="lemmy_sort_new">New</string>
+    <string name="lemmy_sort_old">Old</string>
+    <string name="lemmy_sort_top_day">Top today</string>
+    <string name="lemmy_sort_top_week">Top this week</string>
+    <string name="lemmy_sort_top_month">Top this month</string>
+    <string name="lemmy_sort_top_year">Top this year</string>
+    <string name="lemmy_sort_top_all">Top all time</string>
+    <string name="lemmy_sort_most_comments">Most comments</string>
+    <string name="lemmy_sort_new_comments">Newest comments</string>
+    <string name="lemmy_sort_top_hour">Top hour</string>
+    <string name="lemmy_sort_top_six_hours">Top 6 hours</string>
+    <string name="lemmy_sort_top_twelve_hours">Top 12 hours</string>
+    <string name="lemmy_sort_top_three_months">Top 3 months</string>
+    <string name="lemmy_sort_top_six_months">Top 6 months</string>
+    <string name="lemmy_sort_top_nine_months">Top 9 months</string>
+    <string name="pixabay_photos">Photos</string>
+    <string name="pixabay_illustrations">Illustrations</string>
+    <string name="pixabay_vectors">Vectors</string>
+    <string name="pixabay_color_title">Color</string>
+    <string name="pixabay_color_all">Any color</string>
+    <string name="pixabay_color_red">Red</string>
+    <string name="pixabay_color_green">Green</string>
+    <string name="pixabay_color_blue">Blue</string>
+    <string name="pixabay_color_yellow">Yellow</string>
+    <string name="pixabay_color_turquoise">Turquoise</string>
+    <string name="pixabay_color_lilac">Lilac</string>
+    <string name="pixabay_color_pink">Pink</string>
+    <string name="pixabay_color_white">White</string>
+    <string name="pixabay_color_gray">Gray</string>
+    <string name="pixabay_color_black">Black</string>
+    <string name="pixabay_color_brown">Brown</string>
+    <string name="pixabay_content_title">Content type</string>
+    <string name="pixabay_content_all">Any</string>
+    <string name="pixabay_content_authentic">Authentic</string>
+    <string name="pixabay_content_ai">AI-generated</string>
+    <string name="spotlight_country_title">Country</string>
+    <string name="spotlight_country_default">Device country</string>
+    <string name="pixel_category_title">Category</string>
+    <string name="pixel_category_all">All categories</string>
+    <string name="summary_picsum_photos">Picsum photos</string>
+    <string name="summary_bing_pictures">Bing pictures of the day</string>
+    <string name="summary_wikipedia_pictures">Wikipedia pictures of the day</string>
+    <string name="summary_nasa_pictures">NASA pictures of the day</string>
+    <string name="pixel_categories_unavailable">Couldn’t load the Google Pixel categories</string>
+    <string name="lemmy_community_hint">For example, pics@lemmy.world</string>
 </resources>

@@ -12,8 +12,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.leeeet.wallpapermoe.R
 import dev.leeeet.wallpapermoe.model.AppData
+import dev.leeeet.wallpapermoe.model.BingResolution
 import dev.leeeet.wallpapermoe.model.CombineMode
 import dev.leeeet.wallpapermoe.model.Frequency
+import dev.leeeet.wallpapermoe.model.LemmySort
+import dev.leeeet.wallpapermoe.model.LemmyType
+import dev.leeeet.wallpapermoe.model.OwallStyle
+import dev.leeeet.wallpapermoe.model.PixabayCategory
+import dev.leeeet.wallpapermoe.model.PixabayColor
+import dev.leeeet.wallpapermoe.model.PixabayContent
 import dev.leeeet.wallpapermoe.model.Image
 import dev.leeeet.wallpapermoe.model.Kind
 import dev.leeeet.wallpapermoe.model.Pick
@@ -48,6 +55,15 @@ val Kind.label: Int
         Kind.FAVORITES -> R.string.kind_favorites
         Kind.SAVE_FOR_LATER -> R.string.kind_save_for_later
         Kind.COMBINE -> R.string.kind_combine
+        Kind.PICSUM -> R.string.kind_picsum
+        Kind.BING -> R.string.kind_bing
+        Kind.WIKIPEDIA -> R.string.kind_wikipedia
+        Kind.NASA -> R.string.kind_nasa
+        Kind.SPOTLIGHT -> R.string.kind_spotlight
+        Kind.PIXEL -> R.string.kind_pixel
+        Kind.OWALLS -> R.string.kind_owalls
+        Kind.LEMMY -> R.string.kind_lemmy
+        Kind.PIXABAY -> R.string.kind_pixabay
     }
 
 val Kind.pickerDetail: Int
@@ -61,6 +77,15 @@ val Kind.pickerDetail: Int
         Kind.FAVORITES -> R.string.source_picker_favorites
         Kind.SAVE_FOR_LATER -> R.string.source_picker_save_for_later
         Kind.COMBINE -> R.string.source_picker_combine
+        Kind.PICSUM -> R.string.source_picker_picsum
+        Kind.BING -> R.string.source_picker_bing
+        Kind.WIKIPEDIA -> R.string.source_picker_wikipedia
+        Kind.NASA -> R.string.source_picker_nasa
+        Kind.SPOTLIGHT -> R.string.source_picker_spotlight
+        Kind.PIXEL -> R.string.source_picker_pixel
+        Kind.OWALLS -> R.string.source_picker_owalls
+        Kind.LEMMY -> R.string.source_picker_lemmy
+        Kind.PIXABAY -> R.string.source_picker_pixabay
     }
 
 val Provider.label: Int
@@ -71,6 +96,15 @@ val Provider.label: Int
         Provider.NEKOS_BEST -> R.string.kind_nekos_best
         Provider.PANDORA -> R.string.kind_pandora
         Provider.FOLDER -> R.string.kind_folder
+        Provider.PICSUM -> R.string.kind_picsum
+        Provider.BING -> R.string.kind_bing
+        Provider.WIKIPEDIA -> R.string.kind_wikipedia
+        Provider.NASA -> R.string.kind_nasa
+        Provider.SPOTLIGHT -> R.string.kind_spotlight
+        Provider.PIXEL -> R.string.kind_pixel
+        Provider.OWALLS -> R.string.kind_owalls
+        Provider.LEMMY -> R.string.kind_lemmy
+        Provider.PIXABAY -> R.string.kind_pixabay
     }
 
 val Pick.label: Int
@@ -110,6 +144,73 @@ val PixivRanking.label: Int
         PixivRanking.FEMALE -> R.string.pixiv_ranking_female
     }
 
+val BingResolution.label: String
+    get() = suffix.replace("x", " × ")
+
+val OwallStyle.label: Int
+    @StringRes get() = when (this) {
+        OwallStyle.ALL -> R.string.owalls_all
+        OwallStyle.LIGHT -> R.string.owalls_light
+        OwallStyle.DARK -> R.string.owalls_dark
+    }
+
+val LemmySort.label: Int
+    @StringRes get() = when (this) {
+        LemmySort.ACTIVE -> R.string.lemmy_sort_active
+        LemmySort.HOT -> R.string.lemmy_sort_hot
+        LemmySort.NEW -> R.string.lemmy_sort_new
+        LemmySort.OLD -> R.string.lemmy_sort_old
+        LemmySort.TOP_DAY -> R.string.lemmy_sort_top_day
+        LemmySort.TOP_WEEK -> R.string.lemmy_sort_top_week
+        LemmySort.TOP_MONTH -> R.string.lemmy_sort_top_month
+        LemmySort.TOP_YEAR -> R.string.lemmy_sort_top_year
+        LemmySort.TOP_ALL -> R.string.lemmy_sort_top_all
+        LemmySort.MOST_COMMENTS -> R.string.lemmy_sort_most_comments
+        LemmySort.NEW_COMMENTS -> R.string.lemmy_sort_new_comments
+        LemmySort.TOP_HOUR -> R.string.lemmy_sort_top_hour
+        LemmySort.TOP_SIX_HOUR -> R.string.lemmy_sort_top_six_hours
+        LemmySort.TOP_TWELVE_HOUR -> R.string.lemmy_sort_top_twelve_hours
+        LemmySort.TOP_THREE_MONTHS -> R.string.lemmy_sort_top_three_months
+        LemmySort.TOP_SIX_MONTHS -> R.string.lemmy_sort_top_six_months
+        LemmySort.TOP_NINE_MONTHS -> R.string.lemmy_sort_top_nine_months
+    }
+
+val LemmyType.label: Int
+    @StringRes get() = when (this) {
+        LemmyType.ALL -> R.string.lemmy_type_all
+        LemmyType.LOCAL -> R.string.lemmy_type_local
+    }
+
+val PixabayCategory.label: Int
+    @StringRes get() = when (this) {
+        PixabayCategory.PHOTOS -> R.string.pixabay_photos
+        PixabayCategory.ILLUSTRATIONS -> R.string.pixabay_illustrations
+        PixabayCategory.VECTORS -> R.string.pixabay_vectors
+    }
+
+val PixabayColor.label: Int
+    @StringRes get() = when (this) {
+        PixabayColor.ALL -> R.string.pixabay_color_all
+        PixabayColor.RED -> R.string.pixabay_color_red
+        PixabayColor.GREEN -> R.string.pixabay_color_green
+        PixabayColor.BLUE -> R.string.pixabay_color_blue
+        PixabayColor.YELLOW -> R.string.pixabay_color_yellow
+        PixabayColor.TURQUOISE -> R.string.pixabay_color_turquoise
+        PixabayColor.LILAC -> R.string.pixabay_color_lilac
+        PixabayColor.PINK -> R.string.pixabay_color_pink
+        PixabayColor.WHITE -> R.string.pixabay_color_white
+        PixabayColor.GRAY -> R.string.pixabay_color_gray
+        PixabayColor.BLACK -> R.string.pixabay_color_black
+        PixabayColor.BROWN -> R.string.pixabay_color_brown
+    }
+
+val PixabayContent.label: Int
+    @StringRes get() = when (this) {
+        PixabayContent.ALL -> R.string.pixabay_content_all
+        PixabayContent.AUTHENTIC -> R.string.pixabay_content_authentic
+        PixabayContent.AI -> R.string.pixabay_content_ai
+    }
+
 val Refresh.label: Int
     @StringRes get() = when (this) {
         Refresh.NEVER -> R.string.cache_refresh_never
@@ -146,7 +247,8 @@ val Problem.label: Int
         Problem.NAME_TAKEN -> R.string.problem_name_taken
         Problem.WALLHAVEN_CATEGORY -> R.string.problem_wallhaven_category
         Problem.WALLHAVEN_PURITY -> R.string.problem_wallhaven_purity
-        Problem.WALLHAVEN_ASPECT, Problem.PIXIV_ASPECT, Problem.UNSPLASH_ASPECT -> R.string.problem_aspect
+        Problem.WALLHAVEN_ASPECT, Problem.PIXIV_ASPECT, Problem.UNSPLASH_ASPECT,
+        Problem.SPOTLIGHT_ASPECT, Problem.PIXABAY_ASPECT -> R.string.problem_aspect
         Problem.WALLHAVEN_KEY -> R.string.problem_wallhaven_key
         Problem.PIXIV_ACCOUNT -> R.string.problem_pixiv_account
         Problem.PIXIV_CONTENT -> R.string.problem_pixiv_content
@@ -160,6 +262,7 @@ val Problem.label: Int
         Problem.COMBINE_SOURCES -> R.string.problem_combine_sources
         Problem.INPUT_MISSING -> R.string.problem_input_missing
         Problem.INPUT_CYCLE -> R.string.problem_input_cycle
+        Problem.LEMMY_COMMUNITY -> R.string.problem_lemmy_community
     }
 
 fun Failure.message(resources: Resources): String = when (this) {
@@ -209,6 +312,31 @@ fun Source.summary(data: AppData): String = when (val recipe = recipe) {
     is Recipe.Favorites -> stringResource(
         recipe.pick.summary,
         pluralStringResource(R.plurals.summary_wallpapers, data.favorites.size, data.favorites.size),
+    )
+    is Recipe.Picsum -> stringResource(recipe.pick.summary, stringResource(R.string.summary_picsum_photos))
+    is Recipe.Bing -> stringResource(R.string.summary_pair, recipe.resolution.label, stringResource(R.string.summary_bing_pictures))
+    is Recipe.Wikipedia -> stringResource(recipe.pick.summary, stringResource(R.string.summary_wikipedia_pictures))
+    is Recipe.Nasa -> stringResource(recipe.pick.summary, stringResource(R.string.summary_nasa_pictures))
+    is Recipe.Spotlight -> {
+        val country = recipe.country.ifBlank { LocalConfiguration.current.locales[0].country }
+        stringResource(R.string.summary_pair, stringResource(R.string.kind_spotlight), country)
+    }
+    is Recipe.Pixel -> stringResource(
+        R.string.summary_pair,
+        recipe.category.ifEmpty { stringResource(R.string.pixel_category_all) },
+        stringResource(R.string.kind_pixel),
+    )
+    is Recipe.Owalls -> stringResource(recipe.style.label)
+    is Recipe.Lemmy -> stringResource(
+        R.string.summary_pair,
+        recipe.community.trim().ifEmpty { stringResource(R.string.kind_lemmy) },
+        stringResource(recipe.sort.label),
+    )
+    is Recipe.Pixabay -> stringResource(
+        R.string.summary_pair,
+        recipe.query.trim().ifEmpty { null }?.let { stringResource(R.string.summary_search, it) }
+            ?: stringResource(R.string.summary_any_wallpaper),
+        stringResource(recipe.category.label),
     )
     is Recipe.SaveForLater -> {
         val name = data.source(recipe.sourceId)?.name.orEmpty()

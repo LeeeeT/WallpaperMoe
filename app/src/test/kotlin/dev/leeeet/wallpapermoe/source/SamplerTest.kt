@@ -97,6 +97,14 @@ class SamplerTest {
     }
 
     @Test
+    fun `picsum samples come from the queued list in turn`() = Fixture(folder.root).use { fixture ->
+        val picsum = Source("p", "Picsum", Recipe.Picsum(Pick.IN_TURN))
+        fixture.open(AppData(sources = listOf(picsum)))
+        assertEquals(listOf("picsum:7", "picsum:8"), listOf(fixture.sample("p").id, fixture.sample("p").id))
+        assertEquals(Failure.Metered, fixture.failure("p", online = false))
+    }
+
+    @Test
     fun `an offline sample uses only the sources on the device`() = Fixture(folder.root).use { fixture ->
         val favorite = fixture.stored("x")
         fixture.open(AppData(sources = listOf(favorites, unsplash, combine(CombineMode.FIRST_AVAILABLE, "u", "f")), favorites = listOf(favorite)))

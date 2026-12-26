@@ -15,7 +15,7 @@ Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from o
 
 ## Features
 
-- **Home and lock screen.** Both screens can use one source, or each screen can have its own source and frequency. Each screen has its own brightness, contrast and blur. At unlock, the wallpaper changes smoothly from the lock look to the home look.
+- **Home and lock screen.** Both screens can use one source, or each screen can have its own source and frequency. Choosing a source, changing the wallpaper or changing the frequency on the lock screen separates it from the home screen. Each screen has its own brightness, contrast and blur. At unlock, the wallpaper changes smoothly from the lock look to the home look.
 - **Sources that you build.** A source can use other sources. You configure a source one time and use it in many places.
 - **History and favorites.** The last 20 wallpapers stay on the device at full size. Tap a heart to keep a wallpaper. You can put favorites in order.
 - **Viewer.** Swipe and zoom through the history or the favorites. Set an image as the wallpaper, save it to the gallery, share it, or open its source page.
@@ -38,6 +38,15 @@ Wallpaper Moe is a live wallpaper that changes itself. It gets wallpapers from o
 | **Save for later** | Saves wallpapers from a different source and uses them again, also when you are offline. |
 | **Favorites** | Uses the wallpapers that you marked with a heart, at random or in your order. |
 | **Device folder** | Uses the images in a folder on your device and in its subfolders. |
+| **Picsum** | Gets photos from picsum.photos, at random or in turn. |
+| **Bing** | Gets the Bing picture of the day in the resolution that you select. |
+| **Wikipedia** | Gets the Wikipedia picture of the day, newest first or at random. |
+| **NASA** | Gets the NASA Astronomy Picture of the Day, newest first or at random. |
+| **Spotlight** | Gets Microsoft Spotlight pictures for a country, in portrait, landscape or both. |
+| **Google Pixel** | Gets wallpapers from the Google Pixel wallpaper collection, from one category or all categories. |
+| **OWalls** | Gets light or dark pictures from the OWalls collection. |
+| **Lemmy** | Gets pictures from a Lemmy community that you name, in the sort order and post type that you select. |
+| **Pixabay** | Searches Pixabay photos, illustrations or vectors by text, aspect ratio, color and content type. |
 
 ## Install
 
@@ -62,6 +71,8 @@ The app connects only to the providers of the sources that you configure:
 - Unsplash requests contain your search and the aspect ratio.
 - Nekos.best requests contain the kind of artwork.
 - Pandora requests contain the app version, the language, the screen width, the time and a random identifier for this installation.
+- Picsum, Bing, Wikipedia, NASA, Spotlight, Google Pixel, OWalls and Pixabay requests contain your filters. Pixabay requests also contain your search text.
+- Lemmy requests contain the community name, the sort order and the post type, and go to the lemmy.ml instance.
 - The device folder source reads only the folder that you choose.
 
 The backup file does not contain the Wallhaven API key or the pixiv sign-in. After you import a backup on a different device, add them again.

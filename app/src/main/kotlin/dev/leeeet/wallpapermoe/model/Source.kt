@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Source(val id: String, val name: String, val recipe: Recipe)
 
-enum class Kind { COMBINE, NEKOS_BEST, PIXIV, WALLHAVEN, UNSPLASH, PANDORA, SAVE_FOR_LATER, FAVORITES, FOLDER }
+enum class Kind {
+    COMBINE, NEKOS_BEST, PIXIV, WALLHAVEN, UNSPLASH, PANDORA, SAVE_FOR_LATER, FAVORITES, FOLDER,
+    PICSUM, BING, WIKIPEDIA, NASA, SPOTLIGHT, PIXEL, OWALLS, LEMMY, PIXABAY,
+}
 
 @Serializable
 enum class Pick { RANDOM, IN_TURN }
@@ -39,6 +42,77 @@ enum class PixivRanking(val mode: String, val adultMode: String?) {
 
 @Serializable
 enum class Refresh(val hours: Int) { NEVER(0), HOURLY(1), SIX_HOURS(6), DAILY(24) }
+
+@Serializable
+enum class BingResolution(val suffix: String) {
+    PORTRAIT("1080x1920"),
+    LANDSCAPE("1920x1080"),
+    UHD("UHD"),
+}
+
+@Serializable
+enum class OwallStyle(val apiValue: String) {
+    ALL(""),
+    LIGHT("light"),
+    DARK("dark"),
+}
+
+@Serializable
+enum class LemmySort(val apiValue: String) {
+    ACTIVE("Active"),
+    HOT("Hot"),
+    NEW("New"),
+    OLD("Old"),
+    TOP_DAY("TopDay"),
+    TOP_WEEK("TopWeek"),
+    TOP_MONTH("TopMonth"),
+    TOP_YEAR("TopYear"),
+    TOP_ALL("TopAll"),
+    MOST_COMMENTS("MostComments"),
+    NEW_COMMENTS("NewComments"),
+    TOP_HOUR("TopHour"),
+    TOP_SIX_HOUR("TopSixHour"),
+    TOP_TWELVE_HOUR("TopTwelveHour"),
+    TOP_THREE_MONTHS("TopThreeMonths"),
+    TOP_SIX_MONTHS("TopSixMonths"),
+    TOP_NINE_MONTHS("TopNineMonths"),
+}
+
+@Serializable
+enum class LemmyType(val apiValue: String) {
+    ALL("All"),
+    LOCAL("Local"),
+}
+
+@Serializable
+enum class PixabayCategory(val apiValue: String) {
+    PHOTOS("photos"),
+    ILLUSTRATIONS("illustrations"),
+    VECTORS("vectors"),
+}
+
+@Serializable
+enum class PixabayColor(val apiValue: String) {
+    ALL(""),
+    RED("red"),
+    GREEN("green"),
+    BLUE("blue"),
+    YELLOW("yellow"),
+    TURQUOISE("turquoise"),
+    LILAC("lilac"),
+    PINK("pink"),
+    WHITE("white"),
+    GRAY("gray"),
+    BLACK("black"),
+    BROWN("brown"),
+}
+
+@Serializable
+enum class PixabayContent(val apiValue: String) {
+    ALL(""),
+    AUTHENTIC("authentic"),
+    AI("ai"),
+}
 
 @Serializable
 data class Save(val count: Int = 10, val refresh: Refresh = Refresh.NEVER) {
@@ -155,6 +229,75 @@ sealed interface Recipe {
     ) : Recipe {
         override val kind get() = Kind.COMBINE
     }
+
+    @Serializable
+    @SerialName("picsum")
+    data class Picsum(val pick: Pick = Pick.RANDOM) : Recipe {
+        override val kind get() = Kind.PICSUM
+    }
+
+    @Serializable
+    @SerialName("bing")
+    data class Bing(val resolution: BingResolution = BingResolution.PORTRAIT) : Recipe {
+        override val kind get() = Kind.BING
+    }
+
+    @Serializable
+    @SerialName("wikipedia")
+    data class Wikipedia(val pick: Pick = Pick.RANDOM) : Recipe {
+        override val kind get() = Kind.WIKIPEDIA
+    }
+
+    @Serializable
+    @SerialName("nasa")
+    data class Nasa(val pick: Pick = Pick.RANDOM) : Recipe {
+        override val kind get() = Kind.NASA
+    }
+
+    @Serializable
+    @SerialName("spotlight")
+    data class Spotlight(
+        val country: String = "",
+        val portrait: Boolean = true,
+        val landscape: Boolean = false,
+    ) : Recipe {
+        override val kind get() = Kind.SPOTLIGHT
+    }
+
+    @Serializable
+    @SerialName("pixel")
+    data class Pixel(val category: String = "") : Recipe {
+        override val kind get() = Kind.PIXEL
+    }
+
+    @Serializable
+    @SerialName("owalls")
+    data class Owalls(val style: OwallStyle = OwallStyle.ALL) : Recipe {
+        override val kind get() = Kind.OWALLS
+    }
+
+    @Serializable
+    @SerialName("lemmy")
+    data class Lemmy(
+        val community: String = "pics@lemmy.world",
+        val sort: LemmySort = LemmySort.NEW,
+        val postType: LemmyType = LemmyType.ALL,
+    ) : Recipe {
+        override val kind get() = Kind.LEMMY
+    }
+
+    @Serializable
+    @SerialName("pixabay")
+    data class Pixabay(
+        val query: String = "",
+        val category: PixabayCategory = PixabayCategory.PHOTOS,
+        val portrait: Boolean = true,
+        val landscape: Boolean = false,
+        val color: PixabayColor = PixabayColor.ALL,
+        val content: PixabayContent = PixabayContent.ALL,
+    ) : Recipe {
+        override val kind get() = Kind.PIXABAY
+    }
 }
 
 fun Kind.newRecipe(): Recipe = when (this) {
@@ -167,6 +310,15 @@ fun Kind.newRecipe(): Recipe = when (this) {
     Kind.FAVORITES -> Recipe.Favorites()
     Kind.SAVE_FOR_LATER -> Recipe.SaveForLater()
     Kind.COMBINE -> Recipe.Combine()
+    Kind.PICSUM -> Recipe.Picsum()
+    Kind.BING -> Recipe.Bing()
+    Kind.WIKIPEDIA -> Recipe.Wikipedia()
+    Kind.NASA -> Recipe.Nasa()
+    Kind.SPOTLIGHT -> Recipe.Spotlight()
+    Kind.PIXEL -> Recipe.Pixel()
+    Kind.OWALLS -> Recipe.Owalls()
+    Kind.LEMMY -> Recipe.Lemmy()
+    Kind.PIXABAY -> Recipe.Pixabay()
 }
 
 val Recipe.inputs: List<String>
@@ -178,7 +330,9 @@ val Recipe.inputs: List<String>
 
 val Recipe.downloads: Boolean
     get() = when (this) {
-        is Recipe.Wallhaven, is Recipe.Pixiv, is Recipe.Unsplash, is Recipe.NekosBest, is Recipe.Pandora -> true
+        is Recipe.Wallhaven, is Recipe.Pixiv, is Recipe.Unsplash, is Recipe.NekosBest, is Recipe.Pandora,
+        is Recipe.Picsum, is Recipe.Bing, is Recipe.Wikipedia, is Recipe.Nasa, is Recipe.Spotlight,
+        is Recipe.Pixel, is Recipe.Owalls, is Recipe.Lemmy, is Recipe.Pixabay -> true
         is Recipe.Folder, is Recipe.Favorites, is Recipe.SaveForLater, is Recipe.Combine -> false
     }
 
@@ -270,6 +424,9 @@ enum class Problem {
     COMBINE_SOURCES,
     INPUT_MISSING,
     INPUT_CYCLE,
+    SPOTLIGHT_ASPECT,
+    PIXABAY_ASPECT,
+    LEMMY_COMMUNITY,
 }
 
 fun AppData.problems(draft: Source): List<Problem> = buildList {
@@ -300,6 +457,10 @@ fun AppData.problems(draft: Source): List<Problem> = buildList {
         is Recipe.Favorites -> Unit
         is Recipe.SaveForLater -> if (recipe.sourceId == null) add(Problem.SAVE_FOR_LATER_SOURCE)
         is Recipe.Combine -> if (recipe.sourceIds.distinct().size < 2) add(Problem.COMBINE_SOURCES)
+        is Recipe.Spotlight -> if (!recipe.portrait && !recipe.landscape) add(Problem.SPOTLIGHT_ASPECT)
+        is Recipe.Pixabay -> if (!recipe.portrait && !recipe.landscape) add(Problem.PIXABAY_ASPECT)
+        is Recipe.Lemmy -> if (recipe.community.isBlank()) add(Problem.LEMMY_COMMUNITY)
+        is Recipe.Picsum, is Recipe.Bing, is Recipe.Wikipedia, is Recipe.Nasa, is Recipe.Pixel, is Recipe.Owalls -> Unit
     }
     val inputs = draft.recipe.inputs
     if (inputs.any { source(it) == null }) add(Problem.INPUT_MISSING)

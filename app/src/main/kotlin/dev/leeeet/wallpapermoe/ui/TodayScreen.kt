@@ -109,7 +109,7 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
             PrimaryAction.CREATE_SOURCE -> select(Tab.STUDIO)
             PrimaryAction.CHOOSE_SOURCE -> choosingSource = true
             PrimaryAction.ACTIVATE -> activate(context, model)
-            PrimaryAction.CHANGE -> model.changeNow(target)
+            PrimaryAction.CHANGE -> model.changeNow(screen)
         }
     }
     val changing = Screen.entries.filter { statuses[data.feedOwner(it)] == Status.Working }.toSet()
@@ -151,7 +151,7 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
                     )
                 }
                 if (status is Status.Failed) {
-                    item { FailureCard(status.failure.message(LocalResources.current), active) { model.changeNow(target) } }
+                    item { FailureCard(status.failure.message(LocalResources.current), active) { model.changeNow(screen) } }
                 }
                 item {
                     HistorySection(
@@ -171,8 +171,8 @@ fun TodayScreen(model: MoeViewModel, data: AppData, open: (Route) -> Unit, selec
     }
 
     if (choosingSource) {
-        SourceSelectionSheet(data, target, onSelect = {
-            model.chooseSource(target, it)
+        SourceSelectionSheet(data, screen, onSelect = {
+            model.chooseSource(screen, it)
             choosingSource = false
         }, onDismiss = { choosingSource = false })
     }
@@ -278,6 +278,13 @@ private fun ScreenPreviews(model: MoeViewModel, data: AppData, screen: Screen, c
                             stringResource(option.label),
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (option == Screen.LOCK && data.lock == null) {
+                        Text(
+                            stringResource(R.string.lock_follow_home),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
