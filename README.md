@@ -95,10 +95,16 @@ nix run .#emulator
 
 To make a release, read [RELEASING.md](RELEASING.md).
 
+## Credits
+
+- Wallpaper Moe is made by [LeeeeT](https://github.com/LeeeeT). This work builds on that project.
+- The new sources follow the source coverage of [WallYou](https://github.com/you-apps/WallYou) by You Apps. The implementations in this repository are original. No code from WallYou is included.
+- The services and trademarks belong to their owners.
+
 ## License and services
 
 Wallpaper Moe is available under the [MIT license](LICENSE).
 
-Wallpaper Moe has no connection with wallhaven.cc, pixiv, Unsplash, Nekos.best or Xiaomi, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.
+Wallpaper Moe has no connection with wallhaven.cc, pixiv, Unsplash, Nekos.best, Xiaomi, Picsum, Microsoft, Wikipedia, NASA, Google, Lemmy or Pixabay, and they do not endorse it. The terms of the creators and providers apply to the wallpaper images.
 
 Made with ♡ for everyone who loves moe. (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧
